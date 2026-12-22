@@ -34,20 +34,35 @@ final class App
     private const ADMIN = 2;
     private const PENDING_OK = 3; // signed in, allowed while a password change is pending
 
-    public static function run(): void
-    {
-        $request = new Request();
-        try {
-            SecurityMiddleware::handle($request);
-            self::dispatch($request);
-        } catch (ApiException $e) {
-            Response::error($e);
-        } catch (Throwable $e) {
-            error_log('[vs-api] ' . $e);
-            $message = Config::bool('APP_DEBUG') ? $e->getMessage() : 'Something went wrong on the server.';
-            Response::error(new ApiException(500, 'SERVER_ERROR', $message));
-        }
+  public static function run(): void
+{
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+
+    if (preg_match('#^http://(localhost|127\.0\.0\.1):\d+$#D', $origin)) {
+        header("Access-Control-Allow-Origin: $origin");
+        header('Vary: Origin');
+        header('Access-Control-Allow-Headers: Content-Type, Authorization');
+        header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
     }
+
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+        http_response_code(204);
+        exit;
+    }
+
+    $request = new Request();
+
+    try {
+        SecurityMiddleware::handle($request);
+        self::dispatch($request);
+    } catch (ApiException $e) {
+        Response::error($e);
+    } catch (Throwable $e) {
+        error_log('[vs-api] ' . $e);
+        $message = Config::bool('APP_DEBUG') ? $e->getMessage() : 'Something went wrong on the server.';
+        Response::error(new ApiException(500, 'SERVER_ERROR', $message));
+    }
+}
 
     private static function dispatch(Request $request): void
     {
