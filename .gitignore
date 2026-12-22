@@ -8,3 +8,9 @@ backups/
 *.log
 vendor/
 .DS_Store
+**/.dart_tool/
+**/build/
+**/local.properties
+**/.flutter-plugins-dependencies
+**/login-test.json
+backend/.env
