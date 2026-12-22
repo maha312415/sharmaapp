@@ -1,0 +1,333 @@
+
+== Configuration ==
+  PASS  .env.example parses: trailing comments are ignored
+  PASS  quoted values keep # and spaces; empty values fall back to defaults
+
+== Setup: tools ==
+  PASS  create_admin.php creates the first administrator
+  PASS  create_admin.php refuses a duplicate username
+  PASS  create_admin.php rejects a weak password
+  PASS  password stored as bcrypt/argon hash, never plain text
+  PASS  no users exist besides the ones the tests created
+
+== Authentication ==
+  PASS  valid login returns 200 and a 64-hex token
+  PASS  login response never contains a password hash
+  PASS  login returns the user profile with role admin
+  PASS  database stores only SHA-256 of the token
+  PASS  the raw token is not stored anywhere in user_sessions
+  PASS  responses carry security headers
+  PASS  wrong password -> 401 INVALID_CREDENTIALS
+  PASS  unknown user gives the identical error (no user enumeration)
+  PASS  empty credentials -> 422
+  PASS  non-JSON login body -> 415
+  PASS  malformed JSON -> 400
+  PASS  array instead of password string -> rejected, no crash
+  PASS  admin creates a staff user -> 201 with must_change_password
+  PASS  GET /auth/me with valid session -> 200
+  PASS  /auth/me without token -> 401
+  PASS  /auth/me with random token -> 401
+  PASS  /auth/me with malformed token -> 401
+  PASS  temporary password: protected endpoints blocked with PASSWORD_CHANGE_REQUIRED
+  PASS  temporary password: /auth/me still allowed
+  PASS  change-password rejects wrong current password
+  PASS  change-password rejects weak new password
+  PASS  change-password rejects same password
+  PASS  change-password succeeds -> 200
+  PASS  old password no longer works
+  PASS  new password works
+  PASS  other devices are signed out after a password change
+  PASS  current device stays signed in
+  PASS  after changing it the temporary-password lock is gone
+  PASS  logout -> 200
+  PASS  token is rejected after logout
+  PASS  session row marked revoked in the database
+  PASS  expired session -> 401
+  PASS  idle session (unused for 100h) -> 401
+
+== Inactive users and user management ==
+  PASS  admin deactivates a user -> 200
+  PASS  inactive user with correct password -> 403 ACCOUNT_INACTIVE
+  PASS  inactive user with wrong password -> 401 (status not leaked)
+  PASS  existing session of a deactivated user stops working at once
+  PASS  admin re-activates the user
+  PASS  duplicate username -> 409
+  PASS  invalid username -> 422
+  PASS  weak password on create -> 422
+  PASS  invalid role -> 422
+  PASS  admin lists users (no hashes leaked)
+  PASS  admin updates a user
+  PASS  admin changes a role to admin
+  PASS  role change takes effect on the existing session at once
+  PASS  admin changes it back to staff
+  PASS  role change back takes effect at once
+  PASS  admin cannot deactivate themselves
+  PASS  admin cannot remove their own admin role
+  PASS  unknown user -> 404
+  PASS  empty update -> 422
+
+== Forgot password (administrator-managed) ==
+  PASS  forgot-password gives the same 202 answer for known and unknown users
+  PASS  repeat requests create only one pending request
+  PASS  unknown user creates no request row
+  PASS  staff cannot see reset requests
+  PASS  admin sees the pending request
+  PASS  temporary password must satisfy the policy
+  PASS  admin completes the request with a temporary password
+  PASS  request cannot be handled twice
+  PASS  user sessions were signed out by the reset
+  PASS  old password is dead, temporary password works
+  PASS  user is forced to change the temporary password
+  PASS  admin can reject a request
+  PASS  admin can reset a password directly
+  PASS  admin cannot reset their own password through the admin route
+
+== Login rate limiting ==
+  PASS  5 wrong passwords -> 401, the 6th is blocked with 429
+  PASS  even the correct password is refused while blocked
+  PASS  unknown usernames are rate limited the same way
+  PASS  failed attempts are recorded
+  PASS  other accounts are not affected
+  PASS  12 parallel guesses: no more than 5 are let through
+  PASS  forgot-password is rate limited per IP (5/hour)
+  PASS  per-IP limit blocks a client that tries many different usernames
+  PASS  REQUIRE_HTTPS=true rejects plain HTTP
+
+== Authorization: admin vs staff ==
+  PASS  staff gets 403 on all 15 administrator-only endpoints
+  PASS  every protected endpoint returns 401 without a token
+  PASS  unknown endpoint -> 404 JSON
+  PASS  wrong method -> 405 with Allow header
+  PASS  a staff token cannot be replaced by a header trick (X-User-Role ignored)
+
+== Food catalogue ==
+  PASS  admin adds a Tamil food item -> 201
+  PASS  duplicate name (case-insensitive) -> 409
+  PASS  blank name -> 422
+  PASS  admin edits an item and unit is kept when omitted
+  PASS  editing an unknown item -> 404
+  PASS  staff can read the catalogue
+  PASS  admin deactivates an item
+  PASS  staff no longer see the inactive item
+  PASS  staff cannot ask for inactive items
+  PASS  admin can list inactive items too
+  PASS  catalogue search
+  PASS  is_active must be a boolean
+
+== Events: create and read ==
+  PASS  staff creates an event -> 201
+  PASS  event_code looks like VS-YYYY-NNNNNN and a UUID is assigned
+  PASS  phone is normalised (spaces removed)
+  PASS  created_by is the signed-in user, row_version starts at 1
+  PASS  created/updated timestamps are returned in UTC
+  PASS  Tamil text round-trips intact
+  PASS  food rows saved with quantity and notes
+  PASS  staff block saved
+  PASS  event row really is in MySQL with correct fields
+  PASS  food rows in MySQL
+  PASS  staff rows in MySQL
+  PASS  another staff member can view it by numeric id
+  PASS  ... and by event_uid
+  PASS  GET shows creator name
+  PASS  unknown event -> 404
+  PASS  unknown uid -> 404
+  PASS  every event gets its own unique code and uid
+  PASS  client-supplied event_uid works once; a retry gets 409 EVENT_EXISTS (no duplicate)
+  PASS  bad event_uid -> 422
+
+== Events: validation ==
+  PASS  exactly 20 food rows accepted and stored
+  PASS  21 food rows rejected -> 422
+  PASS  rejected events leave nothing in the database
+  PASS  row_no 21 rejected
+  PASS  row_no 0 rejected
+  PASS  duplicate row_no rejected
+  PASS  quantity without an item name rejected
+  PASS  completely blank form rows are skipped, row_no kept
+  PASS  row numbers default to the position when omitted
+  PASS  unknown catalogue item rejected
+  PASS  food_items must be a list
+  PASS  all six staff categories accepted
+  PASS  unknown staff category rejected
+  PASS  numeric ENUM index as staff type rejected
+  PASS  the same staff category twice rejected
+  PASS  more than six staff entries rejected
+  PASS  bad staff contact number rejected
+  PASS  invalid input rejected: missing customer_name
+  PASS  invalid input rejected: blank customer_name
+  PASS  invalid input rejected: phone with letters
+  PASS  invalid input rejected: phone too short
+  PASS  invalid input rejected: missing location
+  PASS  invalid input rejected: impossible date 2026-02-30
+  PASS  invalid input rejected: wrong date format
+  PASS  invalid input rejected: time 25:00
+  PASS  invalid input rejected: time not a string
+  PASS  invalid input rejected: name as array
+  PASS  invalid input rejected: name too long
+  PASS  all field errors are reported together
+  PASS  empty body -> 400/422, never 500
+
+== Events: edit and version conflicts ==
+  PASS  owner edits the event -> 200
+  PASS  row_version incremented and updated_by set
+  PASS  food and staff were replaced
+  PASS  edit persisted in MySQL
+  PASS  created_by is unchanged by an edit
+  PASS  editing from a stale copy -> 409 VERSION_CONFLICT with current version
+  PASS  the stale edit changed nothing
+  PASS  PUT without row_version -> 422
+  PASS  PUT without food_items is refused (cannot silently erase rows)
+  PASS  PUT with invalid data leaves the event untouched
+  PASS  sending [] clears the tables deliberately
+  PASS  staff cannot edit an event created by someone else -> 403
+  PASS  administrator can edit any event; updated_by is the admin
+  PASS  editing an unknown event -> 404
+  PASS  3 simultaneous edits of the same version: exactly one wins, two get 409
+  PASS  row_version is 2 after the race
+
+== Events: soft deletion ==
+  PASS  staff cannot delete -> 403
+  PASS  event is still there after the refused delete
+  PASS  admin deletes -> 200
+  PASS  soft delete: row stays in MySQL with deleted_at and deleted_by
+  PASS  children are kept for the audit trail
+  PASS  deleted event: GET -> 404
+  PASS  deleted event: PUT -> 404
+  PASS  deleted event: second DELETE -> 404
+  PASS  deleted event: PDF upload -> 404
+  PASS  deleted event is absent from the list
+  PASS  the delete was written to the activity log
+
+== History: event_date based filtering ==
+  PASS  daily: returns exactly the events of the selected date
+  PASS  daily: period shows the date and count
+  PASS  daily: events CREATED today are not listed for today (event_date used, not created_at)
+  PASS  daily: a date with no events -> empty list, 200
+  PASS  weekly: window is Monday 15 Jun to Sunday 21 Jun
+  PASS  weekly: includes Monday and Sunday, excludes the next Monday
+  PASS  weekly: event count for the week is 6
+  PASS  weekly: choosing a Sunday still gives that Monday-Sunday week
+  PASS  weekly: choosing a Monday starts the week on that day
+  PASS  weekly: this week (by creation date) holds none of these events
+  PASS  weekly: week crossing a month boundary (29 Jun-5 Jul) has 2 events
+  PASS  monthly: June 2026 holds 8 events
+  PASS  monthly: 30 Jun 23:30 is June, 1 Jul is July
+  PASS  monthly: July 2026 holds Jul01 only
+  PASS  monthly: leap day 29 Feb 2028 is in February
+  PASS  monthly: March 2028 is empty
+  PASS  monthly: a future event is found in its own month
+  PASS  monthly: current month (by creation date) has none of these
+  PASS  monthly: defaults to the current month without parameters
+  PASS  daily/weekly default to today without parameters
+
+== History: search, sorting, pagination ==
+  PASS  search by customer name (partial, case-insensitive)
+  PASS  search by Tamil name
+  PASS  search by phone (partial)
+  PASS  search matches phone typed with spaces/dashes
+  PASS  name= filter works on its own
+  PASS  LIKE wildcards are literal: "%" does not match everything
+  PASS  LIKE wildcard "_" is literal
+  PASS  period count stays the whole month while pagination.total reflects the search
+  PASS  sort=newest orders by event_date descending (default)
+  PASS  sort=oldest is the exact reverse
+  PASS  same-day events are ordered by time
+  PASS  pagination: 8 events, 3 per page -> 3 pages
+  PASS  pagination: pages are 3, 3 and 2 events with no overlap
+  PASS  pagination: page beyond the end -> empty list
+  PASS  /api/events lists everything with date_from/date_to filters
+  PASS  date_from cannot widen a weekly window
+  PASS  list rows carry food count and has_pdf
+  PASS  history rejects bad parameter date=2026-13-01
+  PASS  history rejects bad parameter date=yesterday
+  PASS  history rejects bad parameter date[]=2026-01-01
+  PASS  history rejects bad parameter sort=random
+  PASS  history rejects bad parameter page=0
+  PASS  history rejects bad parameter page=abc
+  PASS  history rejects bad parameter per_page=101
+  PASS  history rejects bad parameter per_page=0
+  PASS  monthly rejects month=13 and year=1999
+
+== SQL injection and output safety ==
+  PASS  injection strings in search/name/phone find nothing and return 200
+  PASS  no password hash leaked by a UNION attempt
+  PASS  login with SQL injection ( admin' -- ) -> 401
+  PASS  login with injection in password -> 401
+  PASS  injection in date parameter -> 422
+  PASS  injection in sort parameter -> 422
+  PASS  injection in numeric parameters -> 422
+  PASS  injection in the event id path -> 404, nothing executed
+  PASS  hostile text is stored as plain data, exactly as typed
+  PASS  JSON output escapes < > & so it cannot be injected into HTML
+  PASS  tables and rows are all still there after every injection attempt
+  PASS  control characters are stripped from text
+  PASS  invalid UTF-8 is rejected, not stored
+  PASS  JSON response content type is application/json
+  PASS  database error details never reach the client
+
+== PDF storage ==
+  PASS  upload a PDF -> 201, version 1, SHA-256 returned and matching
+  PASS  file name is built from the event code
+  PASS  metadata stored in event_pdfs (path, size, sha256, generated_by, is_current)
+  PASS  file exists on disk under the private storage folder with a random name
+  PASS  storage folder is not inside backend/public
+  PASS  default storage folder (backend/storage/pdfs) is outside public too
+  PASS  another staff member views the current PDF inline; bytes identical
+  PASS  response includes the SHA-256 header
+  PASS  download returns the file as an attachment
+  PASS  retrieve version by number
+  PASS  unknown version -> 404
+  PASS  verify SHA-256 -> valid
+  PASS  second upload becomes version 2 (any staff member may generate a PDF)
+  PASS  version list: v2 current, v1 kept but not current
+  PASS  "current" now serves version 2
+  PASS  version 1 can still be retrieved
+  PASS  exactly one is_current row per event
+  PASS  event detail and list show the current PDF
+  PASS  a text file named .pdf is rejected
+  PASS  an HTML/script file renamed to .pdf is rejected
+  PASS  a PDF header with no end marker (truncated) is rejected
+  PASS  a PDF over the size limit (1 MB in tests) -> 413
+  PASS  a body larger than PHP post_max_size -> 413, not a confusing error
+  PASS  missing file field -> 422
+  PASS  wrong sha256 claim -> 422
+  PASS  PDF generated from a stale event version -> 409
+  PASS  rejected uploads left no database rows and no orphan files
+  PASS  5 simultaneous uploads get 5 distinct version numbers (3..7)
+  PASS  still exactly one current version after the race
+  PASS  tampered file: verify reports valid=false
+  PASS  tampered file is NOT served (500 PDF_INTEGRITY_ERROR)
+  PASS  integrity failure is audit-logged
+  PASS  restored file verifies again
+  PASS  missing file: verify -> valid=false, file_exists=false
+  PASS  path traversal in file_path is refused (file outside storage never served)
+  PASS  weekly: window crosses the year boundary
+  PASS  monthly: December 2030 and January 2031 are separate
+  PASS  105 events come back over two pages with none lost or repeated
+  PASS  a long Tamil note is stored unchanged
+  PASS  the original client PDF is byte-identical to the one in the Stage 0 checksum list
+
+== Audit log and database privileges ==
+  PASS  admin reads activity logs
+  PASS  log contains auth.login
+  PASS  log contains auth.logout
+  PASS  log contains auth.login_failed
+  PASS  log contains auth.password_changed
+  PASS  log contains event.create
+  PASS  log contains event.update
+  PASS  log contains user.create
+  PASS  log contains catalog.create
+  PASS  log contains pdf.upload
+  PASS  no password or token ever appears in the audit log
+  PASS  activity-log filter by action
+  PASS  the API database account cannot alter/delete audit logs, drop or create tables
+
+== Tools ==
+  PASS  reset_admin_password.php resets a password from the server
+  PASS  reset clears lockouts and forces a password change
+  PASS  reset signs out old sessions
+  PASS  reset_admin_password.php fails for an unknown user
+  PASS  schema_version table present and populated
+
+==============================================
+RESULT: 294 passed, 0 failed

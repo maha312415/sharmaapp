@@ -1,0 +1,27 @@
+--- live_events
+PASS  form is valid
+PASS  all 20 rows, 6 staff and Tamil text read back
+PASS  edit saved
+PASS  lost-reply edit retry succeeds
+PASS  lost-reply create retry makes no duplicate
+PASS  stale edit is a conflict
+PASS  server field error maps to row 3
+PASS  rejected save changed nothing
+PASS  staff cannot edit another user's event
+PASS  staff cannot cancel
+PASS  cancelled event is gone
+exit=0
+--- live_check
+PASS  admin role
+PASS  staff role
+      total=1 upcoming=1 today=0 week=0 month=0 recent=0
+PASS  dashboard loads
+PASS  admin lists users
+PASS  staff gets 403 on users
+PASS  food catalogue
+PASS  wrong current password
+PASS  password changed
+PASS  logout clears token
+PASS  revoked token rejected
+PASS  expiry handled
+exit=0

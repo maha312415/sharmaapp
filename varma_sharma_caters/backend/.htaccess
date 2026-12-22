@@ -1,0 +1,2 @@
+# Deny web access to the backend (public/.htaccess re-allows public/).
+Require all denied

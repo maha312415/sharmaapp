@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+storage/pdfs/*
+!storage/pdfs/.gitkeep
+backups/
+*.sql.gz
+*.log
+vendor/
+.DS_Store

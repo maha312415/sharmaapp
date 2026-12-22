@@ -1,0 +1,1234 @@
+{
+ "info": {
+  "name": "Varma & Sharma Caters API",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "base_url",
+   "value": "http://localhost/varma_sharma_caters/backend/public"
+  },
+  {
+   "key": "username",
+   "value": ""
+  },
+  {
+   "key": "password",
+   "value": ""
+  },
+  {
+   "key": "token",
+   "value": ""
+  },
+  {
+   "key": "event_id",
+   "value": ""
+  },
+  {
+   "key": "row_version",
+   "value": ""
+  }
+ ],
+ "item": [
+  {
+   "name": "1 Auth",
+   "item": [
+    {
+     "name": "Login",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/auth/login",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "login"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "noauth"
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const j = pm.response.json();",
+         "pm.test('login ok', () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set('token', j.data.token);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Me",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/auth/me",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "me"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Change password",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/auth/change-password",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "change-password"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"current_password\": \"\",\n  \"new_password\": \"\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Forgot password",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/auth/forgot-password",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "forgot-password"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "noauth"
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"username\": \"{{username}}\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Logout",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/auth/logout",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "auth",
+        "logout"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "2 Events",
+   "item": [
+    {
+     "name": "Create event",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/events",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "events"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"customer_name\": \"ராமசாமி\",\n  \"customer_phone\": \"9876543210\",\n  \"event_location\": \"கோயம்புத்தூர்\",\n  \"event_date\": \"2026-12-28\",\n  \"event_time\": \"09:30\",\n  \"notes\": \"\",\n  \"food_items\": [\n    {\n      \"row_no\": 1,\n      \"item_name\": \"இட்லி\",\n      \"quantity\": \"200 pcs\",\n      \"notes\": \"சூடாக\"\n    }\n  ],\n  \"staff\": [\n    {\n      \"staff_type\": \"driver\",\n      \"name_or_count\": \"Kumar\",\n      \"contact_number\": \"9123456780\"\n    }\n  ]\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const j = pm.response.json();",
+         "pm.test('created', () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set('event_id', j.data.id);",
+         "pm.collectionVariables.set('row_version', j.data.row_version);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "List events",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/events?page=1&per_page=20&sort=newest",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "events"
+       ],
+       "query": [
+        {
+         "key": "page",
+         "value": "1"
+        },
+        {
+         "key": "per_page",
+         "value": "20"
+        },
+        {
+         "key": "sort",
+         "value": "newest"
+        }
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Get event",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/events/{{event_id}}",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "events",
+        "{{event_id}}"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Update event",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/events/{{event_id}}",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "events",
+        "{{event_id}}"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"customer_name\": \"ராமசாமி\",\n  \"customer_phone\": \"9876543210\",\n  \"event_location\": \"கோயம்புத்தூர்\",\n  \"event_date\": \"2026-12-28\",\n  \"event_time\": \"09:30\",\n  \"notes\": \"\",\n  \"food_items\": [\n    {\n      \"row_no\": 1,\n      \"item_name\": \"இட்லி\",\n      \"quantity\": \"200 pcs\",\n      \"notes\": \"சூடாக\"\n    }\n  ],\n  \"staff\": [\n    {\n      \"staff_type\": \"driver\",\n      \"name_or_count\": \"Kumar\",\n      \"contact_number\": \"9123456780\"\n    }\n  ],\n  \"row_version\": \"{{row_version}}\"\n}"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "const j = pm.response.json();",
+         "pm.test('updated', () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set('row_version', j.data.row_version);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Delete event (admin)",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/events/{{event_id}}",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "events",
+        "{{event_id}}"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "3 History",
+   "item": [
+    {
+     "name": "Daily",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/history/daily?date=2026-12-28",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "history",
+        "daily"
+       ],
+       "query": [
+        {
+         "key": "date",
+         "value": "2026-12-28"
+        }
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Weekly (Mon-Sun)",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/history/weekly?date=2026-12-28",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "history",
+        "weekly"
+       ],
+       "query": [
+        {
+         "key": "date",
+         "value": "2026-12-28"
+        }
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Monthly",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/history/monthly?month=12&year=2026&search=&sort=oldest&page=1&per_page=20",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "history",
+        "monthly"
+       ],
+       "query": [
+        {
+         "key": "month",
+         "value": "12"
+        },
+        {
+         "key": "year",
+         "value": "2026"
+        },
+        {
+         "key": "search",
+         "value": ""
+        },
+        {
+         "key": "sort",
+         "value": "oldest"
+        },
+        {
+         "key": "page",
+         "value": "1"
+        },
+        {
+         "key": "per_page",
+         "value": "20"
+        }
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "4 PDFs",
+   "item": [
+    {
+     "name": "Upload PDF",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/events/{{event_id}}/pdfs",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "events",
+        "{{event_id}}",
+        "pdfs"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "pdf",
+         "type": "file",
+         "src": []
+        },
+        {
+         "key": "row_version",
+         "value": "{{row_version}}",
+         "type": "text"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "List versions",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/events/{{event_id}}/pdfs",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "events",
+        "{{event_id}}",
+        "pdfs"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "View current",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/events/{{event_id}}/pdfs/current",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "events",
+        "{{event_id}}",
+        "pdfs",
+        "current"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Download v1",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/events/{{event_id}}/pdfs/1/download",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "events",
+        "{{event_id}}",
+        "pdfs",
+        "1",
+        "download"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Verify SHA-256",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/events/{{event_id}}/pdfs/1/verify",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "events",
+        "{{event_id}}",
+        "pdfs",
+        "1",
+        "verify"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "5 Food catalogue",
+   "item": [
+    {
+     "name": "List",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/food-catalog?include_inactive=1",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "food-catalog"
+       ],
+       "query": [
+        {
+         "key": "include_inactive",
+         "value": "1"
+        }
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Add (admin)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/food-catalog",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "food-catalog"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"இட்லி\",\n  \"default_unit\": \"pcs\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Edit (admin)",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/food-catalog/1",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "food-catalog",
+        "1"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"இட்லி\",\n  \"default_unit\": \"pcs\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Activate/deactivate (admin)",
+     "request": {
+      "method": "PATCH",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/food-catalog/1/status",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "food-catalog",
+        "1",
+        "status"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"is_active\": false\n}"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "6 Users (admin)",
+   "item": [
+    {
+     "name": "List users",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/users",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "users"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Create user",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/users",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "users"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"username\": \"staff1\",\n  \"full_name\": \"Staff One\",\n  \"password\": \"ChangeMe2026\",\n  \"role\": \"staff\",\n  \"phone\": \"9876511111\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Update user",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/users/2",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "users",
+        "2"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"full_name\": \"Staff One\",\n  \"phone\": \"9876511111\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Activate/deactivate",
+     "request": {
+      "method": "PATCH",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/users/2/status",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "users",
+        "2",
+        "status"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"is_active\": false\n}"
+      }
+     }
+    },
+    {
+     "name": "Change role",
+     "request": {
+      "method": "PATCH",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/users/2/role",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "users",
+        "2",
+        "role"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"role\": \"staff\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Direct password reset",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/users/2/reset-password",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "users",
+        "2",
+        "reset-password"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"temporary_password\": \"Temp2026pass\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Reset requests",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/password-reset-requests?status=pending",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "password-reset-requests"
+       ],
+       "query": [
+        {
+         "key": "status",
+         "value": "pending"
+        }
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Complete reset request",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/password-reset-requests/1/complete",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "password-reset-requests",
+        "1",
+        "complete"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"temporary_password\": \"Temp2026pass\"\n}"
+      }
+     }
+    },
+    {
+     "name": "Reject reset request",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/password-reset-requests/1/reject",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "password-reset-requests",
+        "1",
+        "reject"
+       ],
+       "query": []
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Activity logs",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{base_url}}/api/activity-logs?page=1&per_page=50",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "activity-logs"
+       ],
+       "query": [
+        {
+         "key": "page",
+         "value": "1"
+        },
+        {
+         "key": "per_page",
+         "value": "50"
+        }
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+# Known limitations
+- No APK yet. The app has never been built by Flutter/Gradle or run on a device. Flutter tests have not run.
+- Android only. No release signing.
+- Users cannot be deleted, only deactivated.
+- A PDF opens after generation only if the upload succeeds.
+- Reports are not stored on the server. They list location and food count, not event notes.
+- No automated test for the Android PDF drawing code (row splitting).
+- Brand spelling differs: app name and splash use "ஷர்மா"; the client's printed form and generated PDFs use "சர்மா". Left unchanged.
+- The client's original form prints contact number 7667374024. Generated PDFs no longer add it; confirm with the client whether to restore it.
+- The GitHub workflow has never run. Gradle, the Android plugins and the Flutter tests are unproven.
+- Possible build risk: Flutter 3.47.9 generates Android Gradle Plugin 9.1.0, while flutter_secure_storage 9.2.4 was written for 8.x. Only a real build will tell.
+- There is no pubspec.lock or committed Gradle project, so builds resolve packages and generate Gradle files each time.
+- Each CI debug APK has a different signing key; updating needs an uninstall first.

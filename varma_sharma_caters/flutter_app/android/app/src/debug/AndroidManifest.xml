@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Plain HTTP to a local XAMPP server is allowed in debug builds only. -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>

@@ -1,0 +1,7 @@
+$ dart format --output=none --set-exit-if-changed lib test
+Formatted 44 files (0 changed) in 0.05 seconds.
+exit=0
+$ dart analyze --fatal-infos .
+Analyzing ....
+No issues found!
+exit=0
