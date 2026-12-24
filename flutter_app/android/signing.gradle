@@ -1,0 +1,28 @@
+// Release signing. Create android/key.properties (never commit it) with:
+//   storeFile=/absolute/path/to/release.jks
+//   storePassword=...
+//   keyAlias=...
+//   keyPassword=...
+// Without that file a release APK is left unsigned instead of using the debug key.
+def keyFile = rootProject.file('key.properties')
+def keys = new Properties()
+if (keyFile.exists()) {
+    keyFile.withInputStream { keys.load(it) }
+}
+android {
+    if (keyFile.exists()) {
+        signingConfigs {
+            production {
+                storeFile file(keys.getProperty('storeFile'))
+                storePassword keys.getProperty('storePassword')
+                keyAlias keys.getProperty('keyAlias')
+                keyPassword keys.getProperty('keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig keyFile.exists() ? signingConfigs.production : null
+        }
+    }
+}

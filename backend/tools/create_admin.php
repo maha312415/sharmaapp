@@ -19,7 +19,8 @@ use VS\Validation\Validator;
 function prompt_password(string $label): string
 {
     fwrite(STDOUT, $label);
-    $hidden = DIRECTORY_SEPARATOR === '/' && function_exists('posix_isatty') && posix_isatty(STDIN);
+    $hidden = DIRECTORY_SEPARATOR === '/' && function_exists('system')
+        && function_exists('posix_isatty') && posix_isatty(STDIN);
     if ($hidden) {
         system('stty -echo');
     }

@@ -19,8 +19,9 @@ $opt = getopt('', ['username:']);
 $username = $opt['username'] ?? trim((string) readline('Username: '));
 $password = getenv('ADMIN_PASSWORD') ?: null;
 if ($password === null) {
-    fwrite(STDOUT, 'New temporary password: ');
-    $hidden = DIRECTORY_SEPARATOR === '/' && function_exists('posix_isatty') && posix_isatty(STDIN);
+    fwrite(STDOUT, 'New temporary password (typed text may be visible on some hosts): ');
+    $hidden = DIRECTORY_SEPARATOR === '/' && function_exists('system')
+        && function_exists('posix_isatty') && posix_isatty(STDIN);
     $hidden && system('stty -echo');
     $password = rtrim((string) fgets(STDIN), "\r\n");
     $hidden && system('stty echo') && print(PHP_EOL);

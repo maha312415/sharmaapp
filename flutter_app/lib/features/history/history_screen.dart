@@ -300,7 +300,7 @@ class _HistoryTabState extends State<_HistoryTab>
             title: Text('${e['customer_name']}'),
             subtitle: Text(
               'போன்: ${e['customer_phone']}\n'
-              '${tamilDate('${e['event_date']}')} • நேரம்: ${e['event_time']}\n'
+              '${tamilDate('${e['event_date']}')} • நேரம்: ${time12('${e['event_time']}')}\n'
               'இடம்: ${e['event_location']}\n'
               'உணவு வகைகள்: ${e['food_item_count']}',
             ),

@@ -1,0 +1,68 @@
+== Preparing throwaway database ==
+== Tables ==
+  PASS  table users exists
+  PASS  table events exists
+  PASS  table event_food_items exists
+  PASS  table event_staff exists
+  PASS  table event_pdfs exists
+  PASS  table activity_logs exists
+  PASS  table user_sessions exists
+  PASS  table login_attempts exists
+  PASS  table password_reset_requests exists
+  PASS  table food_catalog exists
+  PASS  no users pre-seeded (no hardcoded credentials)
+== Users ==
+  PASS  insert admin user
+  PASS  insert staff user
+  PASS  duplicate username  [rejected]
+  PASS  invalid role  [rejected]
+  PASS  username with spaces  [rejected]
+  PASS  user phone too short  [rejected]
+== Events ==
+  PASS  valid event (Tamil text)
+  PASS  Tamil text round-trips intact
+  PASS  phone with letters  [rejected]
+  PASS  phone too short  [rejected]
+  PASS  blank customer name  [rejected]
+  PASS  blank location  [rejected]
+  PASS  duplicate event_code  [rejected]
+  PASS  invalid date  [rejected]
+  PASS  unknown creator (foreign key)  [rejected]
+  PASS  cannot delete a user who created events  [rejected]
+== Food items ==
+  PASS  food row 1 (Tamil)
+  PASS  food row 0 rejected  [rejected]
+  PASS  food row 21 rejected  [rejected]
+  PASS  duplicate row number in same event  [rejected]
+  PASS  blank item name  [rejected]
+  PASS  food for non-existent event  [rejected]
+  PASS  rows 2-20 accepted (20 rows total)
+  PASS  event holds exactly 20 food rows
+== Staff ==
+  PASS  staff: driver
+  PASS  staff: same type twice  [rejected]
+  PASS  staff: unknown type  [rejected]
+  PASS  staff: bad contact number  [rejected]
+== PDFs and logs ==
+  PASS  event PDF reference
+  PASS  duplicate PDF version  [rejected]
+  PASS  activity log row
+== History filtering uses EVENT date, not creation date ==
+  PASS  weekly range containing the event date finds it
+  PASS  week of creation date does not find it
+  PASS  daily filter
+  PASS  monthly filter
+  PASS  history view returns food count
+  PASS  date index is used for range queries
+== Soft delete and cascade ==
+  PASS  soft delete hides event from history view
+  PASS  soft-deleted event not in v_event_list
+  PASS  soft-deleted event still in database
+  PASS  hard delete of event
+  PASS  food rows cascade-deleted
+  PASS  staff rows cascade-deleted
+  PASS  pdf rows cascade-deleted
+  PASS  audit log survives event deletion
+== Cleaning up ==
+
+RESULT: 56 passed, 0 failed

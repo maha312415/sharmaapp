@@ -86,10 +86,18 @@ class EventDetailScreen extends StatelessWidget {
                 FormSection('நிகழ்ச்சி விவரம்', [
                   _line('இடம்', form.location),
                   _line('தேதி / கிழமை', tamilDate(form.date)),
-                  _line('நிகழ்ச்சி நேரம்', form.time),
+                  _line('நிகழ்ச்சி நேரம்', time12(form.time)),
                   if (form.notes.isNotEmpty) _line('குறிப்பு', form.notes),
                 ]),
                 FormSection('உணவு மற்றும் பணியாளர்கள் விவரம்', [
+                  for (final type in dietTypes.entries)
+                    if (form.diet[type.key] != null)
+                      _line('${type.value} நபர்கள்', form.diet[type.key]!),
+                  if (form.legacyPersons.isNotEmpty)
+                    _line(
+                      '$legacyPersonsLabel (பழைய பதிவு)',
+                      form.legacyPersons,
+                    ),
                   for (final type in staffTypes.entries)
                     _line(
                       type.value,
@@ -108,6 +116,14 @@ class EventDetailScreen extends StatelessWidget {
                         if (row.quantity.isNotEmpty) 'அளவு: ${row.quantity}',
                         if (row.notes.isNotEmpty) 'குறிப்பு: ${row.notes}',
                       ].where((v) => v.isNotEmpty).join(' • '),
+                    ),
+                ]),
+                FormSection('பதிவு விவரம்', [
+                  _line('உருவாக்கியவர்', '${json['created_by_name'] ?? ''}'),
+                  if (json['updated_by_name'] != null)
+                    _line(
+                      'கடைசியாகத் திருத்தியவர்',
+                      '${json['updated_by_name']}',
                     ),
                 ]),
                 const SizedBox(height: 16),

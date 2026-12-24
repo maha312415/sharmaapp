@@ -1,0 +1,16 @@
+PASS  required fields, quantity and staff rules
+PASS  veg only, non-veg only and both are sent and read back
+PASS  a ticked category needs a count from 1 to 100000
+PASS  old persons count shows only until a category is ticked
+PASS  12-hour display; the stored 24-hour value is not changed
+PASS  server field positions map back to form rows
+PASS  event PDF has six staff rows and twenty food rows
+PASS  people column lists selected categories and two staff types
+PASS  name and event date columns follow each record
+PASS  packs cell shows exactly the selected categories
+PASS  no packs cell when neither category is selected
+PASS  Ladies never reaches the PDF, even from an old record
+PASS  times print as 12-hour in the event PDF and the report
+PASS  week starts on Monday, including Sundays and year boundaries
+PASS  query parameters per period, search, sort and page
+RESULT: 15 passed, 0 failed

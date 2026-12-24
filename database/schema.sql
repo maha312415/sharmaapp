@@ -183,6 +183,8 @@ CREATE TABLE IF NOT EXISTS `events` (
   `event_date`     DATE            NOT NULL,
   `event_time`     TIME            NOT NULL,
   `notes`          TEXT            NULL,
+  `veg_count`      INT UNSIGNED    NULL,
+  `non_veg_count`  INT UNSIGNED    NULL,
   `row_version`    INT UNSIGNED    NOT NULL DEFAULT 1,
   `created_by`     BIGINT UNSIGNED NOT NULL,
   `updated_by`     BIGINT UNSIGNED NULL,
@@ -204,6 +206,8 @@ CREATE TABLE IF NOT EXISTS `events` (
     REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_events_deleted_by` FOREIGN KEY (`deleted_by`)
     REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `chk_events_veg`      CHECK (`veg_count` IS NULL OR `veg_count` BETWEEN 1 AND 100000),
+  CONSTRAINT `chk_events_non_veg`  CHECK (`non_veg_count` IS NULL OR `non_veg_count` BETWEEN 1 AND 100000),
   CONSTRAINT `chk_events_customer` CHECK (CHAR_LENGTH(TRIM(`customer_name`)) > 0),
   CONSTRAINT `chk_events_location` CHECK (CHAR_LENGTH(TRIM(`event_location`)) > 0),
   CONSTRAINT `chk_events_phone`    CHECK (`customer_phone` REGEXP '^[+]?[0-9]{10,14}$')
@@ -238,7 +242,10 @@ CREATE TABLE IF NOT EXISTS `event_food_items` (
 
 -- -----------------------------------------------------------------------------
 -- 8. event_staff  - the staff block ("உணவு மற்றும் பணியாளர்கள் விவரம்")
---    The printed form has six fixed staff types. Each has a count-or-name
+--    Active types are service_students and cleaning. persons, ladies,
+--    management and driver are retired: the values stay in the ENUM so that
+--    old records are kept, but the API no longer accepts them.
+--    The original printed form had six fixed staff types. Each has a count-or-name
 --    field and a contact number, so there is at most one row per type per event.
 --      persons          = நபர்கள்
 --      service_students = சர்வீஸ் ஸ்டுடென்ட்ஸ்
@@ -341,4 +348,5 @@ WHERE e.`deleted_at` IS NULL;
 SET FOREIGN_KEY_CHECKS = 1;
 
 INSERT IGNORE INTO `schema_version` (`version`, `description`)
-VALUES (1, 'Initial schema: users, sessions, events, food items, staff, PDFs, activity logs');
+VALUES (1, 'Initial schema: users, sessions, events, food items, staff, PDFs, activity logs'),
+       (2, 'Veg and Non-Veg person counts on events');

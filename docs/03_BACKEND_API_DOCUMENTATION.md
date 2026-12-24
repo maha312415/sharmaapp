@@ -67,11 +67,13 @@ Forgot-password flow (users have no e-mail): user taps *Forgot Password* → adm
   "notes": "optional",
   "row_version": 1,                       // PUT only – the version you loaded
   "food_items": [ { "row_no": 1, "item_name": "இட்லி", "quantity": "200 pcs", "notes": "சூடாக", "catalog_item_id": 5 } ],
-  "staff": [ { "staff_type": "driver", "name_or_count": "Kumar", "contact_number": "9123456780" } ]
+  "staff": [ { "staff_type": "cleaning", "name_or_count": "Kumar", "contact_number": "9123456780" } ]
 }
 ```
 * **Food rows:** at most **20** (the printed form). `row_no` 1–20 (defaults to position), no duplicates. Rows with no item/quantity/notes are skipped; quantity or notes without an item is an error. `catalog_item_id` is optional.
-* **Staff:** `staff_type` ∈ `persons` (நபர்கள்), `service_students`, `cleaning`, `ladies`, `management`, `driver`; each at most once. Entries with neither value nor contact are skipped.
+* **Staff:** `staff_type` ∈ `service_students`, `cleaning`; each at most once. Entries with neither value nor contact are skipped. `persons`, `ladies`, `management` and `driver` are retired: sending them returns 422. Rows already stored are kept and never rewritten.
+* **Person counts:** `veg_count`, `non_veg_count`: whole numbers 1 to 100000, or `null` for "not selected". Optional; on update, an omitted key keeps the stored value and `null` clears it.
+* **Responses:** event detail adds `veg_count`, `non_veg_count` and `legacy_persons` (`{name_or_count, contact_number}` or `null`, the unsplit count of an older record).
 * **PUT replaces the whole form.** `row_version`, `food_items` and `staff` are required; send `[]` to clear a table deliberately. If another person saved first you get `409 VERSION_CONFLICT` – reload and merge. Everything happens in one transaction.
 * The response of create/get/update is the full event: all fields above plus `id`, `event_uid`, `event_code` (`VS-2026-000042`), `row_version`, `created_by(_name)`, `updated_by(_name)`, `created_at`, `updated_at`, `current_pdf` (`{version,file_name,file_size,sha256}` or `null`).
 * **DELETE** sets `deleted_at/deleted_by`; the rows stay in MySQL for the audit trail, but the event disappears from every endpoint (404) and from `v_event_list`.

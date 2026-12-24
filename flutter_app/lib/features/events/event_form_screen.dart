@@ -190,6 +190,18 @@ class _EditorState extends State<_Editor> {
       initialTime: p.length == 2
           ? TimeOfDay(hour: int.parse(p[0]), minute: int.parse(p[1]))
           : TimeOfDay.now(),
+      helpText: 'நிகழ்ச்சி நேரம்',
+      cancelText: 'ரத்து',
+      confirmText: 'சரி',
+      // Always a 12-hour clock with AM / PM, whatever the phone is set to.
+      builder: (context, child) => Localizations.override(
+        context: context,
+        locale: const Locale('en'),
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
+          child: child!,
+        ),
+      ),
     );
     if (picked == null) return;
     String two(int n) => '$n'.padLeft(2, '0');
@@ -340,12 +352,48 @@ class _EditorState extends State<_Editor> {
                         _picker(
                           'event_time',
                           'நிகழ்ச்சி நேரம்',
-                          form.time,
+                          time12(form.time),
                           Icons.schedule,
                           _pickTime,
                         ),
                       ]),
                       FormSection('உணவு மற்றும் பணியாளர்கள் விவரம்', [
+                        if (form.legacyPersons.isNotEmpty)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '$legacyPersonsLabel (பழைய பதிவு): '
+                              '${form.legacyPersons}',
+                              style: textStyle(14),
+                            ),
+                          ),
+                        for (final type in dietTypes.entries) ...[
+                          CheckboxListTile(
+                            key: Key('check.${type.key}'),
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: Text(
+                              type.value,
+                              style: textStyle(14, weight: 700),
+                            ),
+                            value: form.diet[type.key] != null,
+                            onChanged: _saving
+                                ? null
+                                : (on) => _changed(
+                                      type.key,
+                                      () => form.diet[type.key] =
+                                          on == true ? '' : null,
+                                    ),
+                          ),
+                          if (form.diet[type.key] != null)
+                            _field(
+                              type.key,
+                              '${type.value} நபர்கள் எண்ணிக்கை',
+                              form.diet[type.key]!,
+                              (v) => form.diet[type.key] = v,
+                              keyboard: TextInputType.number,
+                            ),
+                        ],
                         for (final type in staffTypes.entries) ...[
                           Align(
                             alignment: Alignment.centerLeft,

@@ -477,8 +477,8 @@ function ev(array $over = []): array
             ['row_no' => 2, 'item_name' => 'Sambar', 'quantity' => '30 L'],
         ],
         'staff' => [
-            ['staff_type' => 'persons', 'name_or_count' => '12', 'contact_number' => '9876500001'],
-            ['staff_type' => 'driver', 'name_or_count' => 'Kumar', 'contact_number' => '9123456780'],
+            ['staff_type' => 'service_students', 'name_or_count' => '12', 'contact_number' => '9876500001'],
+            ['staff_type' => 'cleaning', 'name_or_count' => 'Kumar', 'contact_number' => '9123456780'],
         ],
     ];
 }
@@ -497,7 +497,7 @@ $eid = $E['id'];
 $dbRow = $adminPdo->query("SELECT * FROM events WHERE id={$eid}")->fetch();
 check('event row really is in MySQL with correct fields', $dbRow['customer_name'] === 'ராமசாமி' && $dbRow['event_date'] === '2026-12-28' && $dbRow['event_time'] === '09:30:00');
 check('food rows in MySQL', (int) $adminPdo->query("SELECT COUNT(*) FROM event_food_items WHERE event_id={$eid}")->fetchColumn() === 2);
-check('staff rows in MySQL', (int) $adminPdo->query("SELECT COUNT(*) FROM event_staff WHERE event_id={$eid} AND staff_type IN ('persons','driver')")->fetchColumn() === 2);
+check('staff rows in MySQL', (int) $adminPdo->query("SELECT COUNT(*) FROM event_staff WHERE event_id={$eid} AND staff_type IN ('service_students','cleaning')")->fetchColumn() === 2);
 $g = api('GET', "/api/events/{$eid}", null, $st2);
 check('another staff member can view it by numeric id', $g['status'] === 200 && d($g)['event_code'] === $E['event_code']);
 check('... and by event_uid', d(api('GET', '/api/events/' . $E['event_uid'], null, $st))['id'] === $eid);
@@ -530,15 +530,17 @@ check('completely blank form rows are skipped, row_no kept', $blank['status'] ==
 check('row numbers default to the position when omitted', array_column(d(api('POST', '/api/events', ev(['food_items' => [['item_name' => 'A'], ['item_name' => 'B']]]), $st))['food_items'], 'row_no') === [1, 2]);
 check('unknown catalogue item rejected', api('POST', '/api/events', ev(['food_items' => [['item_name' => 'A', 'catalog_item_id' => 999999]]]), $st)['status'] === 422);
 check('food_items must be a list', api('POST', '/api/events', ev(['food_items' => 'rice']), $st)['status'] === 422);
-foreach (['persons', 'service_students', 'cleaning', 'ladies', 'management', 'driver'] as $t) {
+foreach (['service_students', 'cleaning'] as $t) {
     $ok[$t] = api('POST', '/api/events', ev(['staff' => [['staff_type' => $t, 'name_or_count' => '3']]]), $st)['status'] === 201;
 }
-check('all six staff categories accepted', !in_array(false, $ok, true));
-check('unknown staff category rejected', api('POST', '/api/events', ev(['staff' => [['staff_type' => 'chef', 'name_or_count' => '1']]]), $st)['status'] === 422);
+check('both staff categories accepted', !in_array(false, $ok, true));
+foreach (['persons', 'ladies', 'management', 'driver', 'chef'] as $t) {
+    check("retired or unknown staff category rejected: {$t}", api('POST', '/api/events', ev(['staff' => [['staff_type' => $t, 'name_or_count' => '1']]]), $st)['status'] === 422);
+}
 check('numeric ENUM index as staff type rejected', api('POST', '/api/events', ev(['staff' => [['staff_type' => 1, 'name_or_count' => '1']]]), $st)['status'] === 422);
-check('the same staff category twice rejected', api('POST', '/api/events', ev(['staff' => [['staff_type' => 'driver', 'name_or_count' => 'A'], ['staff_type' => 'driver', 'name_or_count' => 'B']]]), $st)['status'] === 422);
-check('more than six staff entries rejected', api('POST', '/api/events', ev(['staff' => array_fill(0, 7, ['staff_type' => 'driver', 'name_or_count' => 'A'])]), $st)['status'] === 422);
-check('bad staff contact number rejected', api('POST', '/api/events', ev(['staff' => [['staff_type' => 'driver', 'contact_number' => 'abc']]]), $st)['status'] === 422);
+check('the same staff category twice rejected', api('POST', '/api/events', ev(['staff' => [['staff_type' => 'cleaning', 'name_or_count' => 'A'], ['staff_type' => 'cleaning', 'name_or_count' => 'B']]]), $st)['status'] === 422);
+check('more than two staff entries rejected', api('POST', '/api/events', ev(['staff' => array_fill(0, 3, ['staff_type' => 'cleaning', 'name_or_count' => 'A'])]), $st)['status'] === 422);
+check('bad staff contact number rejected', api('POST', '/api/events', ev(['staff' => [['staff_type' => 'cleaning', 'contact_number' => 'abc']]]), $st)['status'] === 422);
 $bad = [
     'missing customer_name' => ['customer_name' => null], 'blank customer_name' => ['customer_name' => '   '],
     'phone with letters' => ['customer_phone' => '98765abcde'], 'phone too short' => ['customer_phone' => '12345'],
@@ -811,7 +813,75 @@ $long = trim(str_repeat('நீண்ட தமிழ்க் குறிப�
 $ln = api('POST', '/api/events', ev(['notes' => $long]), $st);
 check('a long Tamil note is stored unchanged', $ln['status'] === 201 && d($ln)['notes'] === $long, brief($ln));
 
-check('the original client PDF is byte-identical to the one in the Stage 0 checksum list', str_contains((string) file_get_contents(dirname($root) . '/docs/ASSET_CHECKSUMS.sha256'), $pdfSha) && md5_file($pdfPath) === md5_file(dirname($root) . '/flutter_app/assets/pdf/Varma_Sharma_Caterers_Event_Form_updated.pdf'));
+// The app's copy under flutter_app/assets differs on purpose: its retired staff rows are covered.
+check('the original client PDF is byte-identical to the one in the Stage 0 checksum list', str_contains((string) file_get_contents(dirname($root) . '/docs/ASSET_CHECKSUMS.sha256'), $pdfSha));
+
+section('Events: Veg / Non-Veg counts and legacy records');
+foreach (['veg only' => [40, null], 'non-veg only' => [null, 25], 'both' => [40, 25]] as $label => [$veg, $non]) {
+    $r = api('POST', '/api/events', ev(['veg_count' => $veg, 'non_veg_count' => $non]), $st);
+    $g = d(api('GET', '/api/events/' . d($r)['id'], null, $st));
+    check("{$label}: saved and read back", $r['status'] === 201 && $g['veg_count'] === $veg && $g['non_veg_count'] === $non, brief($r));
+}
+foreach ([0, -1, 100001, 'abc', 1.5, ''] as $value) {
+    check('invalid count rejected: ' . var_export($value, true), api('POST', '/api/events', ev(['veg_count' => $value]), $st)['status'] === 422);
+}
+$old = d(api('POST', '/api/events', ev(['staff' => []]), $st));
+$oid = $old['id'];
+check('an event without counts reads back as null', $old['veg_count'] === null && $old['non_veg_count'] === null && $old['legacy_persons'] === null);
+$adminPdo->exec("INSERT INTO event_staff (event_id, staff_type, name_or_count) VALUES ({$oid},'persons','150'), ({$oid},'ladies','4'), ({$oid},'driver','Kumar')");
+$g = d(api('GET', "/api/events/{$oid}", null, $st));
+check('legacy record: retired staff hidden, old persons value returned', $g['staff'] === [] && $g['legacy_persons']['name_or_count'] === '150');
+$p = api('PUT', "/api/events/{$oid}", ev(['row_version' => 1, 'veg_count' => 100, 'non_veg_count' => 50, 'staff' => [['staff_type' => 'cleaning', 'name_or_count' => '2']]]), $st);
+check('legacy record can be edited', $p['status'] === 200 && d($p)['veg_count'] === 100 && d($p)['non_veg_count'] === 50, brief($p));
+check('editing keeps the retired rows in MySQL', (int) $adminPdo->query("SELECT COUNT(*) FROM event_staff WHERE event_id={$oid} AND staff_type IN ('persons','ladies','driver')")->fetchColumn() === 3);
+$p = api('PUT', "/api/events/{$oid}", ev(['row_version' => 2, 'staff' => []]), $st);
+check('an update that omits the counts keeps them', d($p)['veg_count'] === 100 && d($p)['non_veg_count'] === 50);
+$p = api('PUT', "/api/events/{$oid}", ev(['row_version' => 3, 'veg_count' => null, 'non_veg_count' => 50, 'staff' => []]), $st);
+check('null clears an unselected category', d($p)['veg_count'] === null && d($p)['non_veg_count'] === 50);
+
+section('Migration 002');
+$migrate = function () use ($adminPdo, $root): void {
+    $sql = (string) preg_replace('/^--.*$/m', '', (string) file_get_contents(dirname($root) . '/database/migrations/002_veg_non_veg_counts.sql'));
+    foreach (array_filter(array_map('trim', preg_split('/;\s*$/m', $sql))) as $statement) {
+        $adminPdo->exec($statement);
+    }
+};
+$columns = fn () => (int) $adminPdo->query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'events' AND column_name IN ('veg_count','non_veg_count')")->fetchColumn();
+$checks = fn () => (int) $adminPdo->query("SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = DATABASE() AND table_name = 'events' AND constraint_name IN ('chk_events_veg','chk_events_non_veg')")->fetchColumn();
+$snapshot = fn () => $adminPdo->query('SELECT id, customer_name, event_date, row_version FROM events ORDER BY id')->fetchAll();
+$drop = function (string ...$sql) use ($adminPdo): void {
+    foreach ($sql as $statement) {
+        $adminPdo->exec("ALTER TABLE events {$statement}");
+    }
+};
+$before = $snapshot();
+
+$drop('DROP COLUMN veg_count', 'DROP COLUMN non_veg_count');
+$adminPdo->exec('DELETE FROM schema_version WHERE version = 2');
+$migrate();
+check('migration: version 1 database gets both columns and both checks', $columns() === 2 && $checks() === 2);
+$migrate();
+check('migration: second run succeeds and changes nothing', $columns() === 2 && $checks() === 2);
+
+foreach (['veg_count' => 'non_veg_count', 'non_veg_count' => 'veg_count'] as $kept => $missing) {
+    $adminPdo->exec("UPDATE events SET {$kept} = 7 WHERE id = {$oid}");
+    $drop("DROP COLUMN {$missing}");
+    $migrate();
+    check("migration: only {$kept} present, {$missing} is added", $columns() === 2 && $checks() === 2);
+    check("migration: existing {$kept} value is preserved", (int) $adminPdo->query("SELECT {$kept} FROM events WHERE id = {$oid}")->fetchColumn() === 7);
+}
+
+$drop('DROP CONSTRAINT chk_events_veg', 'DROP CONSTRAINT chk_events_non_veg');
+$migrate();
+check('migration: columns present without checks, checks are added', $checks() === 2);
+$drop('DROP CONSTRAINT chk_events_veg');
+$adminPdo->exec("UPDATE events SET veg_count = 0 WHERE id = {$oid}");
+$migrate();
+check('migration: out-of-range value is kept and its check skipped', $checks() === 1 && (int) $adminPdo->query("SELECT veg_count FROM events WHERE id = {$oid}")->fetchColumn() === 0);
+$adminPdo->exec("UPDATE events SET veg_count = NULL WHERE id = {$oid}");
+$migrate();
+check('migration: check is added once the value is corrected', $checks() === 2);
+check('migration: every event record is preserved', $snapshot() === $before);
 
 // ------------------------------------------------------------------ Misc / audit / least privilege
 section('Audit log and database privileges');
@@ -841,9 +911,131 @@ check('reset clears lockouts and forces a password change', $lr['status'] === 20
 check('reset signs out old sessions', api('GET', '/api/auth/me', null, $st)['status'] === 401);
 [$rc] = $runTool('reset_admin_password.php', ['--username=ghost'], $newPw);
 check('reset_admin_password.php fails for an unknown user', $rc === 1);
-check('schema_version table present and populated', (int) $adminPdo->query('SELECT COUNT(*) FROM schema_version')->fetchColumn() === 1);
+check('schema_version table present and populated', (int) $adminPdo->query('SELECT COUNT(*) FROM schema_version')->fetchColumn() === 2);
 
 echo "\n==============================================\n";
+// ------------------------------------------------------------------ Four Admin accounts
+section('Four Admin accounts: sessions, shared records, permissions');
+$adminPdo->exec('DELETE FROM login_attempts');
+$usersBefore = $adminPdo->query('SELECT id, username, password_hash FROM users ORDER BY id')->fetchAll();
+$rowOf = fn (string $u): array => $adminPdo->query('SELECT id, username, password_hash, full_name, phone, role, is_active, must_change_password, deleted_at FROM users WHERE username = ' . $adminPdo->quote($u))->fetch();
+$ownerBefore = $rowOf('owner');
+$four = [];
+foreach ([1, 2, 3, 4] as $n) {
+    $temp = pw();
+    $r = api('POST', '/api/users', ['username' => "admin{$n}", 'full_name' => "Admin {$n}", 'password' => $temp, 'role' => 'admin'], $adminTok);
+    check("main admin creates admin{$n} with role admin", $r['status'] === 201 && d($r)['role'] === 'admin', brief($r));
+    $t = tokenOf("admin{$n}", $temp);
+    check("admin{$n} must change the temporary password before using the app", code(api('GET', '/api/events', null, $t)) === 'PASSWORD_CHANGE_REQUIRED');
+    $password = pw();
+    api('POST', '/api/auth/change-password', ['current_password' => $temp, 'new_password' => $password], $t);
+    api('POST', '/api/auth/logout', null, $t);
+    $four[$n] = ['id' => (int) d($r)['id'], 'password' => $password];
+}
+$logins = parallel(array_map(fn ($n) => ['POST', '/api/auth/login', ['username' => "admin{$n}", 'password' => $four[$n]['password']], null, []], [1, 2, 3, 4]));
+foreach ([1, 2, 3, 4] as $n) {
+    $four[$n]['token'] = d($logins[$n - 1])['token'] ?? '';
+    check("admin{$n} signs in while the other three sign in at the same moment", $logins[$n - 1]['status'] === 200 && d($logins[$n - 1])['user']['role'] === 'admin', brief($logins[$n - 1]));
+}
+$tok = fn (int $n): string => $four[$n]['token'];
+check('the four sessions have four different tokens', count(array_unique(array_column($four, 'token'))) === 4);
+$hashes = $adminPdo->query("SELECT password_hash FROM users WHERE username IN ('admin1','admin2','admin3','admin4')")->fetchAll(PDO::FETCH_COLUMN);
+check('four salted password hashes, no plain text', count(array_unique($hashes)) === 4 && array_filter($hashes, fn ($h) => password_get_info($h)['algoName'] === 'unknown') === []);
+check('no existing user record was removed or re-hashed', $usersBefore === $adminPdo->query('SELECT id, username, password_hash FROM users WHERE id <= ' . (int) end($usersBefore)['id'] . ' ORDER BY id')->fetchAll());
+
+$shared = d(api('POST', '/api/events', ev(['customer_name' => 'Shared Event', 'event_date' => '2033-05-05', 'event_time' => '18:30', 'veg_count' => 100, 'non_veg_count' => 40]), $tok(1)));
+$sid = $shared['id'];
+check('admin1 creates an event, recorded as its creator', $shared['created_by'] === $four[1]['id'] && $shared['created_by_name'] === 'Admin 1');
+check('18:30 is stored and returned as 24-hour 18:30', $shared['event_time'] === '18:30' && $adminPdo->query("SELECT event_time FROM events WHERE id={$sid}")->fetchColumn() === '18:30:00');
+foreach ([2, 3, 4] as $n) {
+    check("admin{$n} can view admin1's event", d(api('GET', "/api/events/{$sid}", null, $tok($n)))['customer_name'] === 'Shared Event');
+    check("admin{$n} sees it in history", in_array($sid, array_column(d(api('GET', '/api/history/daily?date=2033-05-05', null, $tok($n)))['events'], 'id'), true));
+}
+$u = api('PUT', "/api/events/{$sid}", ev(['row_version' => 1, 'customer_name' => 'Edited by Admin 2', 'event_date' => '2033-05-05']), $tok(2));
+check('admin2 edits the event, recorded as last editor', $u['status'] === 200 && d($u)['updated_by_name'] === 'Admin 2' && d($u)['created_by_name'] === 'Admin 1', brief($u));
+check('admin3 sees the updated data', d(api('GET', "/api/events/{$sid}", null, $tok(3)))['customer_name'] === 'Edited by Admin 2');
+$stale = api('PUT', "/api/events/{$sid}", ev(['row_version' => 1, 'customer_name' => 'Stale write']), $tok(3));
+check('a save based on the old version is refused with 409', $stale['status'] === 409 && code($stale) === 'VERSION_CONFLICT');
+check('the newer data was not overwritten', d(api('GET', "/api/events/{$sid}", null, $tok(4)))['customer_name'] === 'Edited by Admin 2');
+
+for ($round = 1; $round <= 5; $round++) {
+    $version = d(api('GET', "/api/events/{$sid}", null, $tok(1)))['row_version'];
+    $race = parallel(array_map(fn ($n) => ['PUT', "/api/events/{$sid}", ev(['row_version' => $version, 'customer_name' => "Round {$round} admin{$n}", 'event_date' => '2033-05-05']), $tok($n), []], [1, 2, 3, 4]));
+    $codes = array_column($race, 'status');
+    sort($codes);
+    $winner = array_values(array_filter($race, fn ($x) => $x['status'] === 200));
+    $now = d(api('GET', "/api/events/{$sid}", null, $tok(1)));
+    check("simultaneous edit round {$round}: exactly one save wins, three get 409", $codes === [200, 409, 409, 409] && $now['row_version'] === $version + 1 && $now['customer_name'] === d($winner[0])['customer_name'], json_encode($codes));
+}
+$made = parallel(array_map(fn ($n) => ['POST', '/api/events', ev(['customer_name' => "Parallel {$n}", 'event_date' => '2033-06-06']), $tok($n), []], [1, 2, 3, 4]));
+check('four simultaneous creates all succeed with unique event codes', array_column($made, 'status') === [201, 201, 201, 201] && count(array_unique(array_map(fn ($x) => d($x)['event_code'], $made))) === 4);
+foreach ([1, 2, 3, 4] as $n) {
+    $r = api('POST', "/api/events/{$sid}/pdfs", null, $tok($n), ['multipart' => ['pdf' => new CURLFile($smallPdf, 'application/pdf', 'a.pdf')]]);
+    check("admin{$n} stores a PDF", $r['status'] === 201, brief($r));
+    check("admin{$n} downloads a PDF", api('GET', "/api/events/{$sid}/pdfs/current/download", null, $tok($n))['raw'] === file_get_contents($smallPdf));
+}
+foreach ([1, 2, 3, 4] as $n) {
+    $users = api('GET', '/api/users', null, $tok($n));
+    check("admin{$n} can list users, without any password hash", $users['status'] === 200 && !str_contains($users['raw'], 'password_hash') && !str_contains($users['raw'], '$2y$'));
+    check("admin{$n} reads activity logs and reset requests", api('GET', '/api/activity-logs', null, $tok($n))['status'] === 200 && api('GET', '/api/password-reset-requests', null, $tok($n))['status'] === 200);
+    $food = api('POST', '/api/food-catalog', ['name' => "Item by admin{$n}"], $tok($n));
+    check("admin{$n} adds a food item", $food['status'] === 201, brief($food));
+    $other = $four[$n % 4 + 1]['id'];
+    check("admin{$n} can edit another admin's account", api('PUT', "/api/users/{$other}", ['phone' => "987650000{$n}"], $tok($n))['status'] === 200);
+    $own = d(api('POST', '/api/events', ev(['event_date' => '2033-07-07']), $tok($n % 4 + 1)))['id'];
+    check("admin{$n} can delete another admin's event", api('DELETE', "/api/events/{$own}", null, $tok($n))['status'] === 200);
+}
+
+section('Existing Admin is preserved and new Admins have equal rights');
+check('the existing Admin row is identical after the new accounts were created and used', $ownerBefore === $rowOf('owner'), 'row changed');
+foreach ([1, 2, 3, 4] as $n) {
+    $item = d(api('POST', '/api/food-catalog', ['name' => "Editable {$n}"], $tok($n)))['id'];
+    check("admin{$n} edits a food item", api('PUT', "/api/food-catalog/{$item}", ['name' => "Edited {$n}"], $tok($n))['status'] === 200);
+    check("admin{$n} deactivates a food item", api('PATCH', "/api/food-catalog/{$item}/status", ['is_active' => false], $tok($n))['status'] === 200);
+    $staff = api('POST', '/api/users', ['username' => "helper{$n}", 'full_name' => "Helper {$n}", 'password' => pw()], $tok($n));
+    check("admin{$n} creates a user; without the Admin switch it is staff", $staff['status'] === 201 && d($staff)['role'] === 'staff', brief($staff));
+    check("admin{$n} deactivates that user", api('PATCH', '/api/users/' . d($staff)['id'] . '/status', ['is_active' => false], $tok($n))['status'] === 200);
+}
+
+section('Reset of an unknown Admin password (server tool)');
+$ownerSession = tokenOf('owner', $adminPass);
+$temporary = pw();
+[$rc, $out] = $runTool('reset_admin_password.php', ['--username=owner'], $temporary);
+$ownerAfter = $rowOf('owner');
+check('the reset tool succeeds', $rc === 0, $out);
+check('it prints no password and no hash', !str_contains($out, $temporary) && !str_contains($out, $adminPass) && !str_contains($out, '$2y$'), $out);
+check('it keeps the same account, name and Admin role', array_intersect_key($ownerAfter, array_flip(['id', 'username', 'full_name', 'phone', 'role'])) === array_intersect_key($ownerBefore, array_flip(['id', 'username', 'full_name', 'phone', 'role'])) && $ownerAfter['role'] === 'admin');
+check('it stores a new hash, not the text', $ownerAfter['password_hash'] !== $ownerBefore['password_hash'] && password_verify($temporary, $ownerAfter['password_hash']));
+check('old sessions and the old password stop working', api('GET', '/api/auth/me', null, $ownerSession)['status'] === 401 && login('owner', $adminPass)['status'] === 401);
+$t = tokenOf('owner', $temporary);
+check('a password change is required before anything else', code(api('GET', '/api/events', null, $t)) === 'PASSWORD_CHANGE_REQUIRED');
+$adminPass = pw();
+check('the owner sets a new password', api('POST', '/api/auth/change-password', ['current_password' => $temporary, 'new_password' => $adminPass], $t)['status'] === 200);
+foreach ([2, 3, 4] as $n) {
+    check("admin{$n} is not affected by the reset", login("admin{$n}", $four[$n]['password'])['status'] === 200);
+}
+
+section('Four Admin accounts: independent passwords and sessions');
+$second = tokenOf('admin1', $four[1]['password']);
+$new1 = pw();
+$cp = api('POST', '/api/auth/change-password', ['current_password' => $four[1]['password'], 'new_password' => $new1], $tok(1));
+check('admin1 changes own password', $cp['status'] === 200, brief($cp));
+check('admin1 old password stops working, new one works', login('admin1', $four[1]['password'])['status'] === 401 && login('admin1', $new1)['status'] === 200);
+check('admin1 other device is signed out', api('GET', '/api/auth/me', null, $second)['status'] === 401);
+foreach ([2, 3, 4] as $n) {
+    check("admin{$n} password still works", login("admin{$n}", $four[$n]['password'])['status'] === 200);
+    check("admin{$n} session is still signed in", api('GET', '/api/events', null, $tok($n))['status'] === 200);
+}
+check('admin2 logs out', api('POST', '/api/auth/logout', null, $tok(2))['status'] === 200);
+check('only admin2 is signed out', api('GET', '/api/events', null, $tok(2))['status'] === 401
+    && api('GET', '/api/events', null, $tok(1))['status'] === 200
+    && api('GET', '/api/events', null, $tok(3))['status'] === 200
+    && api('GET', '/api/events', null, $tok(4))['status'] === 200);
+foreach ([['GET', '/api/events'], ['POST', '/api/events'], ['GET', "/api/events/{$sid}"], ['PUT', "/api/events/{$sid}"], ['DELETE', "/api/events/{$sid}"],
+          ['GET', '/api/history/daily'], ['GET', "/api/events/{$sid}/pdfs/current/download"], ['GET', '/api/users'], ['POST', '/api/users'], ['GET', '/api/food-catalog']] as [$m, $path]) {
+    check("unauthorised {$m} " . preg_replace('/\d+/', '{id}', $path) . ' -> 401', api($m, $path)['status'] === 401);
+}
+
 echo "RESULT: {$passed} passed, {$failed} failed\n";
 if ($failed) {
     echo "Failed:\n - " . implode("\n - ", $failures) . "\n";

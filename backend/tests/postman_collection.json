@@ -242,7 +242,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"customer_name\": \"ராமசாமி\",\n  \"customer_phone\": \"9876543210\",\n  \"event_location\": \"கோயம்புத்தூர்\",\n  \"event_date\": \"2026-12-28\",\n  \"event_time\": \"09:30\",\n  \"notes\": \"\",\n  \"food_items\": [\n    {\n      \"row_no\": 1,\n      \"item_name\": \"இட்லி\",\n      \"quantity\": \"200 pcs\",\n      \"notes\": \"சூடாக\"\n    }\n  ],\n  \"staff\": [\n    {\n      \"staff_type\": \"driver\",\n      \"name_or_count\": \"Kumar\",\n      \"contact_number\": \"9123456780\"\n    }\n  ]\n}"
+       "raw": "{\n  \"customer_name\": \"ராமசாமி\",\n  \"customer_phone\": \"9876543210\",\n  \"event_location\": \"கோயம்புத்தூர்\",\n  \"event_date\": \"2026-12-28\",\n  \"event_time\": \"09:30\",\n  \"notes\": \"\",\n  \"veg_count\": 100,\n  \"non_veg_count\": 50,\n  \"food_items\": [\n    {\n      \"row_no\": 1,\n      \"item_name\": \"இட்லி\",\n      \"quantity\": \"200 pcs\",\n      \"notes\": \"சூடாக\"\n    }\n  ],\n  \"staff\": [\n    {\n      \"staff_type\": \"cleaning\",\n      \"name_or_count\": \"Kumar\",\n      \"contact_number\": \"9123456780\"\n    }\n  ]\n}"
       }
      },
      "event": [
@@ -364,7 +364,7 @@
       },
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"customer_name\": \"ராமசாமி\",\n  \"customer_phone\": \"9876543210\",\n  \"event_location\": \"கோயம்புத்தூர்\",\n  \"event_date\": \"2026-12-28\",\n  \"event_time\": \"09:30\",\n  \"notes\": \"\",\n  \"food_items\": [\n    {\n      \"row_no\": 1,\n      \"item_name\": \"இட்லி\",\n      \"quantity\": \"200 pcs\",\n      \"notes\": \"சூடாக\"\n    }\n  ],\n  \"staff\": [\n    {\n      \"staff_type\": \"driver\",\n      \"name_or_count\": \"Kumar\",\n      \"contact_number\": \"9123456780\"\n    }\n  ],\n  \"row_version\": \"{{row_version}}\"\n}"
+       "raw": "{\n  \"customer_name\": \"ராமசாமி\",\n  \"customer_phone\": \"9876543210\",\n  \"event_location\": \"கோயம்புத்தூர்\",\n  \"event_date\": \"2026-12-28\",\n  \"event_time\": \"09:30\",\n  \"notes\": \"\",\n  \"veg_count\": 100,\n  \"non_veg_count\": 50,\n  \"food_items\": [\n    {\n      \"row_no\": 1,\n      \"item_name\": \"இட்லி\",\n      \"quantity\": \"200 pcs\",\n      \"notes\": \"சூடாக\"\n    }\n  ],\n  \"staff\": [\n    {\n      \"staff_type\": \"cleaning\",\n      \"name_or_count\": \"Kumar\",\n      \"contact_number\": \"9123456780\"\n    }\n  ],\n  \"row_version\": \"{{row_version}}\"\n}"
       }
      },
      "event": [

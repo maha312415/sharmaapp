@@ -42,10 +42,11 @@ final class EventService
                 $e = $data['event'];
                 $this->db->run(
                     'INSERT INTO events (event_uid, event_code, customer_name, customer_phone, event_location,
-                                         event_date, event_time, notes, created_by)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                                         event_date, event_time, notes, veg_count, non_veg_count, created_by)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [$uid, 'TMP-' . bin2hex(random_bytes(10)), $e['customer_name'], $e['customer_phone'],
-                     $e['event_location'], $e['event_date'], $e['event_time'], $e['notes'], $request->user['id']]
+                     $e['event_location'], $e['event_date'], $e['event_time'], $e['notes'],
+                     $data['counts']['veg_count'] ?? null, $data['counts']['non_veg_count'] ?? null, $request->user['id']]
                 );
                 $id = $this->db->lastId();
                 $year = (new DateTimeImmutable('now', new DateTimeZone(Config::get('APP_TIMEZONE', 'Asia/Kolkata'))))->format('Y');
@@ -82,12 +83,14 @@ final class EventService
             $this->checkCatalog($data['food_items']);
             $e = $data['event'];
             $eventId = (int) $current['id'];
+            // A count that was not sent keeps its stored value; an explicit null clears it.
+            $counts = $data['counts'] + ['veg_count' => $current['veg_count'], 'non_veg_count' => $current['non_veg_count']];
             $this->db->run(
                 'UPDATE events SET customer_name = ?, customer_phone = ?, event_location = ?, event_date = ?,
-                        event_time = ?, notes = ?, updated_by = ?, updated_at = UTC_TIMESTAMP(), row_version = row_version + 1
+                        event_time = ?, notes = ?, veg_count = ?, non_veg_count = ?, updated_by = ?, updated_at = UTC_TIMESTAMP(), row_version = row_version + 1
                   WHERE id = ?',
                 [$e['customer_name'], $e['customer_phone'], $e['event_location'], $e['event_date'],
-                 $e['event_time'], $e['notes'], $request->user['id'], $eventId]
+                 $e['event_time'], $e['notes'], $counts['veg_count'], $counts['non_veg_count'], $request->user['id'], $eventId]
             );
             $this->events->replaceChildren($eventId, $data['food_items'], $data['staff']);
             $this->logger->log($request, 'event.update', 'event', $eventId, ['row_version' => $version + 1]);

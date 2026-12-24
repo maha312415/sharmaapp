@@ -4,6 +4,7 @@ import '../../app/routes/routes.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/api/auth_service.dart';
 import '../../core/api/dashboard_service.dart';
+import '../../core/events/event_form.dart';
 import '../../core/events/events_revision.dart';
 import '../../core/navigation/app_drawer.dart';
 import '../../core/navigation/menu.dart';
@@ -132,7 +133,7 @@ class DashboardScreen extends StatelessWidget {
                   arguments: e.id),
               title: Text(e.customer, style: textStyle(15, weight: 700)),
               subtitle: Text(
-                '${e.location}\n${e.date.split('-').reversed.join('-')} • ${e.time} • ${e.code}',
+                '${e.location}\n${e.date.split('-').reversed.join('-')} • ${time12(e.time)} • ${e.code}',
               ),
             ),
           ),

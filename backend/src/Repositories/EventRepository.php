@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace VS\Repositories;
 
 use VS\Database\Connection;
+use VS\Validation\EventValidator;
 
 final class EventRepository
 {
@@ -33,7 +34,13 @@ final class EventRepository
             [$id]
         );
         $staff = $this->db->all(
-            'SELECT staff_type, name_or_count, contact_number FROM event_staff WHERE event_id = ? ORDER BY staff_type',
+            'SELECT staff_type, name_or_count, contact_number FROM event_staff WHERE event_id = ? AND staff_type IN ('
+                . self::activeStaffSql() . ') ORDER BY staff_type',
+            [$id, ...EventValidator::STAFF_TYPES]
+        );
+        // Records saved before Veg / Non-Veg hold one unsplit "persons" entry. It is shown, never rewritten.
+        $legacyPersons = $this->db->one(
+            "SELECT name_or_count, contact_number FROM event_staff WHERE event_id = ? AND staff_type = 'persons'",
             [$id]
         );
         $pdf = $this->db->one(
@@ -50,6 +57,8 @@ final class EventRepository
             'event_date' => $event['event_date'],
             'event_time' => substr($event['event_time'], 0, 5),
             'notes' => $event['notes'],
+            'veg_count' => $event['veg_count'] === null ? null : (int) $event['veg_count'],
+            'non_veg_count' => $event['non_veg_count'] === null ? null : (int) $event['non_veg_count'],
             'row_version' => (int) $event['row_version'],
             'created_by' => (int) $event['created_by'],
             'created_by_name' => $names['creator'],
@@ -59,6 +68,7 @@ final class EventRepository
             'updated_at' => UserRepository::utc($event['updated_at']),
             'food_items' => $food,
             'staff' => $staff,
+            'legacy_persons' => $legacyPersons ?: null,
             'current_pdf' => $pdf,
         ];
     }
@@ -66,7 +76,11 @@ final class EventRepository
     public function replaceChildren(int $eventId, array $food, array $staff): void
     {
         $this->db->run('DELETE FROM event_food_items WHERE event_id = ?', [$eventId]);
-        $this->db->run('DELETE FROM event_staff WHERE event_id = ?', [$eventId]);
+        // Only the two active types are replaced. Rows of retired types stay as stored history.
+        $this->db->run(
+            'DELETE FROM event_staff WHERE event_id = ? AND staff_type IN (' . self::activeStaffSql() . ')',
+            [$eventId, ...EventValidator::STAFF_TYPES]
+        );
         foreach ($food as $r) {
             $this->db->run(
                 'INSERT INTO event_food_items (event_id, row_no, catalog_item_id, item_name, quantity, notes) VALUES (?, ?, ?, ?, ?, ?)',
@@ -79,6 +93,11 @@ final class EventRepository
                 [$eventId, $r['staff_type'], $r['name_or_count'], $r['contact_number']]
             );
         }
+    }
+
+    private static function activeStaffSql(): string
+    {
+        return implode(', ', array_fill(0, count(EventValidator::STAFF_TYPES), '?'));
     }
 
     /**

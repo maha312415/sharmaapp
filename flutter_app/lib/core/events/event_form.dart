@@ -2,14 +2,46 @@ import 'dart:math';
 
 /// Form data and rules. Plain Dart, so it can be checked against the server.
 const staffTypes = {
-  'persons': 'நபர்கள்',
   'service_students': 'சர்வீஸ் ஸ்டூடெண்ட்ஸ்',
   'cleaning': 'கிளீனிங்',
-  'ladies': 'லேடிஸ்',
-  'management': 'மேனேஜ்மென்ட்',
-  'driver': 'டிரைவர்',
 };
+
+/// Person categories, keyed by their server field.
+const dietTypes = {
+  'veg_count': 'சைவம் (Veg)',
+  'non_veg_count': 'அசைவம் (Non-Veg)',
+};
+const maxPersons = 100000;
+
+/// Label of the unsplit count kept by records saved before Veg / Non-Veg.
+const legacyPersonsLabel = 'நபர்கள்';
 const foodRowCount = 20;
+
+/// YYYY-MM-DD as typed, shown as DD-MM-YYYY with the Tamil weekday.
+String tamilDate(String iso) {
+  final d = DateTime.tryParse(iso);
+  if (d == null) return '';
+  const days = [
+    'திங்கள்',
+    'செவ்வாய்',
+    'புதன்',
+    'வியாழன்',
+    'வெள்ளி',
+    'சனி',
+    'ஞாயிறு',
+  ];
+  return '${iso.split('-').reversed.join('-')} (${days[d.weekday - 1]})';
+}
+
+/// A stored 24-hour "HH:MM" shown as "hh:MM AM/PM". For display only: the value
+/// that is saved and sent to the server stays 24-hour. Other text is unchanged.
+String time12(String value) {
+  final m = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$').firstMatch(value);
+  if (m == null) return value;
+  final h = int.parse(m[1]!);
+  final hour = '${h % 12 == 0 ? 12 : h % 12}'.padLeft(2, '0');
+  return '$hour:${m[2]} ${h < 12 ? 'AM' : 'PM'}';
+}
 
 class StaffRow {
   String value = '', contact = '';
@@ -48,6 +80,12 @@ class EventForm {
     // Not on the printed form, but kept so that an edit never erases it.
     notes = s(j['notes']);
     rowVersion = j['row_version'] as int?;
+    for (final key in dietTypes.keys) {
+      if (j[key] != null) diet[key] = s(j[key]);
+    }
+    final old = j['legacy_persons'] as Map?;
+    _legacyValue = s(old?['name_or_count']);
+    _legacyContact = s(old?['contact_number']);
     for (final r in (j['staff'] as List? ?? const [])) {
       final row = staff[r['staff_type']];
       row?.value = s(r['name_or_count']);
@@ -66,6 +104,25 @@ class EventForm {
   String notes = '';
   int? rowVersion;
   final staff = {for (final type in staffTypes.keys) type: StaffRow()};
+
+  /// Count text for each category; null means the category is not ticked.
+  final diet = <String, String?>{for (final key in dietTypes.keys) key: null};
+  String _legacyValue = '', _legacyContact = '';
+
+  /// The old count and contact, only while neither category is ticked.
+  String get legacyPersons => diet.values.any((v) => v != null)
+      ? ''
+      : [_legacyValue, _legacyContact].where((v) => v.isNotEmpty).join(' • ');
+
+  /// Rows of (label, value, contact) for the generated PDF.
+  List<(String, String, String)> get peopleRows => [
+        for (final type in dietTypes.entries)
+          if (diet[type.key] != null) (type.value, diet[type.key]!, ''),
+        if (legacyPersons.isNotEmpty)
+          (legacyPersonsLabel, _legacyValue, _legacyContact),
+        for (final type in staffTypes.entries)
+          (type.value, staff[type.key]!.value, staff[type.key]!.contact),
+      ];
   final food = List.generate(foodRowCount, (_) => FoodRow());
 
   List<String> get _sentStaff => [
@@ -97,6 +154,16 @@ class EventForm {
     text('event_location', location, 255, 'இடத்தை உள்ளிடவும்.');
     if (date.isEmpty) errors['event_date'] = 'தேதியைத் தேர்ந்தெடுக்கவும்.';
     if (time.isEmpty) errors['event_time'] = 'நேரத்தைத் தேர்ந்தெடுக்கவும்.';
+    for (final e in diet.entries) {
+      final count = e.value;
+      if (count == null) continue;
+      // Digits only: int.tryParse alone would also take "0x10" or "+5".
+      final digits = RegExp(r'^\d{1,6}$').hasMatch(count.trim());
+      final n = digits ? int.parse(count.trim()) : null;
+      if (n == null || n < 1 || n > maxPersons) {
+        errors[e.key] = 'எண்ணிக்கையை (1 முதல் $maxPersons வரை) உள்ளிடவும்.';
+      }
+    }
     for (final e in staff.entries) {
       text('staff.${e.key}.value', e.value.value, 100);
       if (e.value.contact.trim().isNotEmpty) {
@@ -149,6 +216,9 @@ class EventForm {
         'event_date': date,
         'event_time': time,
         'notes': notes.trim(),
+        // Always sent: null tells the server the category is not selected.
+        for (final e in diet.entries)
+          e.key: e.value == null ? null : int.tryParse(e.value!.trim()),
         'staff': [
           for (final type in _sentStaff)
             {

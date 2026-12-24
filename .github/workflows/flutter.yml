@@ -9,7 +9,7 @@ jobs:
     env:
       # Public server address only. Never put passwords or secrets here.
       # The default works on the Android emulator only.
-      API_BASE_URL: ${{ vars.API_BASE_URL || 'http://10.0.2.2/varma_sharma_caters/backend/public' }}
+      API_BASE_URL: ${{ vars.API_BASE_URL || 'http://10.0.2.2/varma_sharma_caters_stage8/backend/public' }}
     defaults:
       run:
         working-directory: flutter_app
@@ -52,6 +52,6 @@ jobs:
           echo "API address built into this APK: $API_BASE_URL" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
-          name: debug-apk
+          name: ${{ vars.API_BASE_URL && 'debug-apk' || 'debug-apk-EMULATOR-ONLY' }}
           path: flutter_app/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error

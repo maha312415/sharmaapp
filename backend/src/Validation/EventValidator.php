@@ -3,11 +3,14 @@ declare(strict_types=1);
 
 namespace VS\Validation;
 
-/** Validates the event form: details, the 20-row food table and the staff block. */
+/** Validates the event form: details, person counts, the 20-row food table and the staff block. */
 final class EventValidator
 {
     public const MAX_FOOD_ROWS = 20;
-    public const STAFF_TYPES = ['persons', 'service_students', 'cleaning', 'ladies', 'management', 'driver'];
+    public const STAFF_TYPES = ['service_students', 'cleaning'];
+    /** Person counts on the events table. NULL means the category is not selected. */
+    public const COUNT_FIELDS = ['veg_count', 'non_veg_count'];
+    public const MAX_PERSONS = 100000;
 
     public static function validate(array $in, bool $isUpdate): array
     {
@@ -28,11 +31,19 @@ final class EventValidator
             }
         }
 
+        // Only keys that were sent are returned, so an update that omits one keeps the stored value.
+        $counts = [];
+        foreach (self::COUNT_FIELDS as $key) {
+            if (array_key_exists($key, $in)) {
+                $counts[$key] = $in[$key] === null ? null : $v->int($in[$key], $key, 1, self::MAX_PERSONS);
+            }
+        }
+
         $food = self::food($v, $in['food_items'] ?? []);
         $staff = self::staff($v, $in['staff'] ?? []);
         $v->check();
 
-        return ['event' => $event, 'food_items' => $food, 'staff' => $staff];
+        return ['event' => $event, 'counts' => $counts, 'food_items' => $food, 'staff' => $staff];
     }
 
     private static function food(Validator $v, mixed $rows): array
@@ -82,7 +93,7 @@ final class EventValidator
     private static function staff(Validator $v, mixed $rows): array
     {
         if (!is_array($rows) || !array_is_list($rows) || count($rows) > count(self::STAFF_TYPES)) {
-            $v->fail('staff', 'Must be a list with at most one entry for each of the six staff types.');
+            $v->fail('staff', 'Must be a list with at most one entry for each of the two staff types.');
             return [];
         }
         $out = [];

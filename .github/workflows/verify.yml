@@ -1,0 +1,98 @@
+name: Verify and sample PDFs
+# Run by hand: Actions tab > this workflow > Run workflow. Deploys nothing.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['mariadb:10.11', 'mysql:8.0']
+    services:
+      db:
+        image: ${{ matrix.image }}
+        env:
+          # Throwaway database that exists only during this job.
+          MYSQL_ROOT_PASSWORD: ci-only-password
+        ports:
+          - 3306:3306
+    steps:
+      - uses: actions/checkout@v5
+      - name: Wait for the database
+        run: |
+          for i in $(seq 60); do
+            mysql -h 127.0.0.1 -uroot -pci-only-password -e 'SELECT 1' && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Schema test
+        shell: bash
+        working-directory: database
+        env:
+          MYSQL_PWD: ci-only-password
+          MYSQL_ARGS: -h 127.0.0.1 -uroot
+          MYSQL_BIN: mysql
+        run: bash verify_schema.sh | tee ../schema_report.txt
+      - name: API and migration tests
+        shell: bash
+        working-directory: backend
+        env:
+          TEST_DB_ADMIN_USER: root
+          TEST_DB_ADMIN_PASS: ci-only-password
+        run: php tests/run.php | tee ../backend_report.txt
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: backend-report-${{ strategy.job-index }}
+          path: '*_report.txt'
+
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+          cache: true
+      - name: Android project files
+        run: bash prepare_android.sh
+      - run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Unit and widget tests
+        if: success() || failure()
+        shell: bash
+        run: flutter test --reporter expanded | tee flutter_test_report.txt
+      - name: Allow the emulator to use KVM
+        if: success() || failure()
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Real PDFs from the app on an emulator
+        if: success() || failure()
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          working-directory: flutter_app
+          script: flutter drive --driver=test_driver/integration_test.dart --target=integration_test/pdf_samples_test.dart
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: flutter-report-and-real-pdfs
+          path: |
+            flutter_app/flutter_test_report.txt
+            flutter_app/build/pdf_samples/

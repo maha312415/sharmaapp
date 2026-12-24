@@ -14,3 +14,6 @@ vendor/
 **/.flutter-plugins-dependencies
 **/login-test.json
 backend/.env
+**/key.properties
+*.jks
+*.keystore

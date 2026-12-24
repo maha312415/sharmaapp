@@ -1,0 +1,8 @@
+24 Dec 2026
+PHP 8.3.6 lint, all backend/*.php: PASS
+Backend suite, MariaDB 10.11.14: 432 passed, 0 failed (stage11_backend_tests.txt)
+verify_schema.sh, MariaDB 10.11.14: 56 passed, 0 failed
+Migration 002 on Stage 8 schema with old rows, run twice: events, staff and users unchanged; veg_count=0 rejected
+dart format --language-version=3.5 --set-exit-if-changed (Dart 3.14.5): 48 files, 0 changed
+Plain test() logic via a stand-in test shim: pdf_layout 8/8, event 6/6, history 2/2
+NOT RUN: flutter analyze, flutter test, widget tests, APK build, Android PDF, phone, MySQL 8 (this session), Hostinger

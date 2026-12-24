@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/widgets/load_view.dart';
 
+export '../../core/events/event_form.dart' show tamilDate, time12;
+
 class FormSection extends StatelessWidget {
   const FormSection(this.title, this.children, {super.key});
 
@@ -66,22 +68,6 @@ class SideBySide extends StatelessWidget {
       ],
     );
   }
-}
-
-/// YYYY-MM-DD as typed, shown as DD-MM-YYYY with the Tamil weekday.
-String tamilDate(String iso) {
-  final d = DateTime.tryParse(iso);
-  if (d == null) return '';
-  const days = [
-    'திங்கள்',
-    'செவ்வாய்',
-    'புதன்',
-    'வியாழன்',
-    'வெள்ளி',
-    'சனி',
-    'ஞாயிறு',
-  ];
-  return '${iso.split('-').reversed.join('-')} (${days[d.weekday - 1]})';
 }
 
 Future<bool> ask(BuildContext context, String title, String text) async =>

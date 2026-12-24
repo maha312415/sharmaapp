@@ -1,5 +1,7 @@
 import '../../core/events/event_form.dart';
-import '../events/form_widgets.dart';
+
+/// Heading of the Veg / Non-Veg count cell.
+const packsHeading = 'Number of Packs / நபர்கள்';
 
 /// Tables drawn by the Android renderer. `widths` are relative.
 Map<String, Object> _table(
@@ -10,15 +12,32 @@ Map<String, Object> _table(
 ) =>
     {'title': title, 'widths': widths, 'head': head, 'rows': rows};
 
+String _peopleCell((String, String, String) row) {
+  final (label, value, contact) = row;
+  return [
+    value.isEmpty ? label : '$label: $value',
+    if (contact.isNotEmpty) contact,
+  ].join('\n');
+}
+
 Map<String, Object> eventDocument(Map<String, dynamic> json) {
   final f = EventForm.fromJson(json);
+  // Name and event date are not repeated here: they have their own columns.
   final left = [
-    ('பெயர்', f.name),
     ('போன் நம்பர்', f.phone),
     ('இடம்', f.location),
-    ('தேதி / கிழமை', tamilDate(f.date)),
-    ('நிகழ்ச்சி நேரம்', f.time),
+    ('நிகழ்ச்சி நேரம்', time12(f.time)),
     ('குறிப்பு', f.notes),
+  ];
+  // Only selected categories appear; together they form one labelled cell.
+  final packs = [
+    for (final type in dietTypes.entries)
+      if (f.diet[type.key] != null) '${type.value}: ${f.diet[type.key]}',
+  ];
+  final people = [
+    if (packs.isNotEmpty) [packsHeading, ...packs].join('\n'),
+    // peopleRows starts with the selected categories, already listed above.
+    for (final row in f.peopleRows.skip(packs.length)) _peopleCell(row),
   ];
   return {
     'title': 'வர்மா சர்மா கேட்டர்ஸ்',
@@ -26,16 +45,18 @@ Map<String, Object> eventDocument(Map<String, dynamic> json) {
     'tables': [
       _table(
         'நிகழ்ச்சி விவரம் / உணவு மற்றும் பணியாளர்கள் விவரம்',
-        [16, 30, 20, 18, 16],
-        ['விவரம்', '', 'பணியாளர் வகை', 'எண்ணிக்கை / பெயர்', 'தொடர்பு எண்'],
+        [16, 27, 26, 16, 15],
+        ['விவரம்', '', 'பணியாளர் வகை / எண்ணிக்கை', 'பெயர்', 'தேதி'],
         [
-          for (final (i, type) in staffTypes.entries.indexed)
+          // Name and event date fill the two right-hand columns of the first
+          // row, so each count and contact sits under its category.
+          for (final (i, (label, value)) in left.indexed)
             [
-              left[i].$1,
-              left[i].$2,
-              type.value,
-              f.staff[type.key]!.value,
-              f.staff[type.key]!.contact,
+              label,
+              value,
+              i < people.length ? people[i] : '',
+              i == 0 ? f.name : '',
+              i == 0 ? tamilDate(f.date) : '',
             ],
         ],
       ),
@@ -63,13 +84,13 @@ Map<String, Object> reportDocument(
       'tables': [
         _table(
           'நிகழ்வுகள் எண்ணிக்கை: ${events.length}',
-          [17, 10, 22, 17, 24, 10],
+          [16, 12, 21, 17, 24, 10],
           ['தேதி', 'நேரம்', 'பெயர்', 'போன் நம்பர்', 'இடம்', 'உணவு'],
           [
             for (final e in events)
               [
                 '${e['event_date']}',
-                '${e['event_time']}',
+                time12('${e['event_time']}'),
                 '${e['customer_name']}',
                 '${e['customer_phone']}',
                 '${e['event_location']}',
