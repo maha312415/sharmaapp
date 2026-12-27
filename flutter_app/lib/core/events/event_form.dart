@@ -3,7 +3,7 @@ import 'dart:math';
 /// Form data and rules. Plain Dart, so it can be checked against the server.
 const staffTypes = {
   'service_students': 'சர்வீஸ் ஸ்டூடெண்ட்ஸ்',
-  'cleaning': 'கிளீனிங்',
+  'cleaning': 'Cleaning',
 };
 
 /// Person categories, keyed by their server field.

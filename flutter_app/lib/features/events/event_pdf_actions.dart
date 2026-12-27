@@ -1,18 +1,28 @@
 import 'package:flutter/material.dart';
 
+import '../../core/api/api_exception.dart';
 import '../../core/api/auth_service.dart';
 import '../../core/events/event_service.dart';
 import '../../core/widgets/widgets.dart';
 import '../pdf/pdf_layout.dart';
 import '../pdf/pdf_native.dart';
 import '../pdf/pdf_screen.dart';
+import 'form_widgets.dart';
 
 /// Viewing a saved version never creates one; only the create button does.
 class EventPdfActions extends StatefulWidget {
-  const EventPdfActions({super.key, required this.auth, required this.event});
+  const EventPdfActions({
+    super.key,
+    required this.auth,
+    required this.event,
+    this.canDelete = false,
+  });
 
   final AuthService auth;
   final Map<String, dynamic> event;
+
+  /// Administrators and the event's creator. The server checks this again.
+  final bool canDelete;
 
   @override
   State<EventPdfActions> createState() => _EventPdfActionsState();
@@ -34,7 +44,65 @@ class _EventPdfActionsState extends State<EventPdfActions> {
       await widget.auth.uploadPdf(_id, pdf, saved['row_version'] as Object);
       return pdf;
     });
-    if (mounted) setState(() => _versions = _load());
+    _reload();
+  }
+
+  void _reload() {
+    // A block body: setState must not be given a Future.
+    if (mounted) {
+      setState(() {
+        _versions = _load();
+      });
+    }
+  }
+
+  Future<void> _delete(Object version) async {
+    if (!await ask(
+      context,
+      'PDF நீக்கு',
+      'PDF பதிப்பு $version-ஐ நீக்கவா? இதை மீட்க முடியாது.',
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    String message;
+    try {
+      await widget.auth.delete('/api/events/$_id/pdfs/$version');
+      message = 'PDF பதிப்பு $version நீக்கப்பட்டது.';
+    } on ApiException catch (e) {
+      if (e.endsSession) return;
+      message = e.code == 'NOT_FOUND'
+          ? 'இந்த PDF கிடைக்கவில்லை. பட்டியல் புதுப்பிக்கப்பட்டது.'
+          : e.tamilMessage;
+    }
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+    _reload();
+  }
+
+  Widget _version(Map<dynamic, dynamic> v) {
+    final open = OutlinedButton(
+      onPressed: () => openPdf(
+        context,
+        _name,
+        () => widget.auth.bytes(
+          '/api/events/$_id/pdfs/${v['version']}/download',
+        ),
+      ),
+      child: Text('சேமித்த PDF – பதிப்பு ${v['version']}'),
+    );
+    // The latest version has no delete button.
+    if (!widget.canDelete || v['is_current'] != false) return open;
+    return Row(
+      children: [
+        Expanded(child: open),
+        IconButton(
+          tooltip: 'PDF பதிப்பு ${v['version']} நீக்கு',
+          icon: const Icon(Icons.delete_outline),
+          onPressed: () => _delete(v['version'] as Object),
+        ),
+      ],
+    );
   }
 
   bool _stale(Map<dynamic, dynamic> latest) {
@@ -60,17 +128,7 @@ class _EventPdfActionsState extends State<EventPdfActions> {
                 const Text(
                   'நிகழ்வு திருத்தப்பட்டது. PDF-ஐ மீண்டும் உருவாக்கவும்.',
                 ),
-              for (final v in list)
-                OutlinedButton(
-                  onPressed: () => openPdf(
-                    context,
-                    _name,
-                    () => widget.auth.bytes(
-                      '/api/events/$_id/pdfs/${v['version']}/download',
-                    ),
-                  ),
-                  child: Text('சேமித்த PDF – பதிப்பு ${v['version']}'),
-                ),
+              for (final v in list) _version(v as Map),
               PrimaryButton(
                 label:
                     list.isEmpty ? 'PDF உருவாக்கு' : 'PDF மீண்டும் உருவாக்கு',

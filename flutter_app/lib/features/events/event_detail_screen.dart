@@ -127,7 +127,11 @@ class EventDetailScreen extends StatelessWidget {
                     ),
                 ]),
                 const SizedBox(height: 16),
-                EventPdfActions(auth: auth, event: json),
+                EventPdfActions(
+                  auth: auth,
+                  event: json,
+                  canDelete: canEdit,
+                ),
                 if (canEdit)
                   PrimaryButton(
                     label: 'திருத்து',

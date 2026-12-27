@@ -25,6 +25,7 @@ class ApiException implements Exception {
         'NOT_FOUND' =>
           'இந்த நிகழ்வு கிடைக்கவில்லை. அது ரத்து செய்யப்பட்டிருக்கலாம்.',
         'PDF_NOT_FOUND' => 'சேமித்த PDF இல்லை. முதலில் PDF உருவாக்கவும்.',
+        'PDF_IS_CURRENT' => 'சமீபத்திய PDF-ஐ நீக்க முடியாது.',
         'FILE_TOO_LARGE' => 'PDF கோப்பு மிகப் பெரியது.',
         'PDF_INTEGRITY_ERROR' =>
           'சேமித்த PDF சேதமடைந்துள்ளது. மீண்டும் உருவாக்கவும்.',

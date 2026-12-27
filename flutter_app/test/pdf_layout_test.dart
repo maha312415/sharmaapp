@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:varma_sharma_caters/core/events/event_form.dart';
 import 'package:varma_sharma_caters/features/pdf/pdf_layout.dart';
 
 void main() {
@@ -29,7 +30,7 @@ void main() {
     expect(rows.map((r) => r[2]).where((v) => v.isNotEmpty), [
       'Number of Packs / நபர்கள்\nசைவம் (Veg): 40',
       'சர்வீஸ் ஸ்டூடெண்ட்ஸ்',
-      'கிளீனிங்',
+      'Cleaning',
     ]);
     expect(rows[0][3], 'ராமு');
     expect(rows[0][4], '05-01-2027 (செவ்வாய்)');
@@ -54,7 +55,7 @@ void main() {
     final rows = table['rows']! as List<List<String>>;
     expect(rows[0][3], longName);
     expect(rows[0][4], '25-12-2026 (வெள்ளி)');
-    expect(rows[1][2], 'கிளீனிங்: 2\n9876543210');
+    expect(rows[1][2], 'Cleaning: 2\n9876543210');
     expect(rows.skip(1).every((r) => r[3].isEmpty && r[4].isEmpty), isTrue);
   });
 
@@ -71,7 +72,7 @@ void main() {
       final rows = peopleTable({'veg_count': veg, 'non_veg_count': nonVeg});
       expect(rows[0][2], '$packsHeading\n$expected');
       expect(rows[1][2], 'சர்வீஸ் ஸ்டூடெண்ட்ஸ்');
-      expect(rows[2][2], 'கிளீனிங்');
+      expect(rows[2][2], 'Cleaning');
     }
   });
 
@@ -79,7 +80,7 @@ void main() {
     final rows = peopleTable({'veg_count': null, 'non_veg_count': null});
     expect(rows.map((r) => r[2]).where((v) => v.isNotEmpty), [
       'சர்வீஸ் ஸ்டூடெண்ட்ஸ்',
-      'கிளீனிங்',
+      'Cleaning',
     ]);
   });
 
@@ -110,5 +111,11 @@ void main() {
     }).expand((row) => row);
     expect(cells.where((c) => c == 'ராமு'), hasLength(1));
     expect(cells.where((c) => c == '05-01-2027 (செவ்வாய்)'), hasLength(1));
+  });
+
+  test('the cleaning category is labelled Cleaning; Veg names are unchanged',
+      () {
+    expect(staffTypes['cleaning'], 'Cleaning');
+    expect(dietTypes.values, ['சைவம் (Veg)', 'அசைவம் (Non-Veg)']);
   });
 }
