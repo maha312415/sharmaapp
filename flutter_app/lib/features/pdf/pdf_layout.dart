@@ -12,32 +12,27 @@ Map<String, Object> _table(
 ) =>
     {'title': title, 'widths': widths, 'head': head, 'rows': rows};
 
-String _peopleCell((String, String, String) row) {
-  final (label, value, contact) = row;
-  return [
-    value.isEmpty ? label : '$label: $value',
-    if (contact.isNotEmpty) contact,
-  ].join('\n');
-}
-
 Map<String, Object> eventDocument(Map<String, dynamic> json) {
   final f = EventForm.fromJson(json);
-  // Name and event date are not repeated here: they have their own columns.
   final left = [
+    ('பெயர்', f.name),
     ('போன் நம்பர்', f.phone),
     ('இடம்', f.location),
+    ('தேதி / கிழமை', tamilDate(f.date)),
     ('நிகழ்ச்சி நேரம்', time12(f.time)),
     ('குறிப்பு', f.notes),
   ];
-  // Only selected categories appear; together they form one labelled cell.
+  // Only selected categories appear; together they form one labelled row.
   final packs = [
     for (final type in dietTypes.entries)
       if (f.diet[type.key] != null) '${type.value}: ${f.diet[type.key]}',
   ];
   final people = [
-    if (packs.isNotEmpty) [packsHeading, ...packs].join('\n'),
+    ('பணியாளர் வகை / எண்ணிக்கை', ''),
+    if (packs.isNotEmpty) (packsHeading, packs.join('\n')),
     // peopleRows starts with the selected categories, already listed above.
-    for (final row in f.peopleRows.skip(packs.length)) _peopleCell(row),
+    for (final (label, value, contact) in f.peopleRows.skip(packs.length))
+      (label, [value, contact].where((v) => v.isNotEmpty).join('\n')),
   ];
   return {
     'title': 'வர்மா சர்மா கேட்டர்ஸ்',
@@ -45,19 +40,10 @@ Map<String, Object> eventDocument(Map<String, dynamic> json) {
     'tables': [
       _table(
         'நிகழ்ச்சி விவரம் / உணவு மற்றும் பணியாளர்கள் விவரம்',
-        [16, 27, 26, 16, 15],
-        ['விவரம்', '', 'பணியாளர் வகை / எண்ணிக்கை', 'பெயர்', 'தேதி'],
+        [18, 44],
+        ['விவரம்', ''],
         [
-          // Name and event date fill the two right-hand columns of the first
-          // row, so each count and contact sits under its category.
-          for (final (i, (label, value)) in left.indexed)
-            [
-              label,
-              value,
-              i < people.length ? people[i] : '',
-              i == 0 ? f.name : '',
-              i == 0 ? tamilDate(f.date) : '',
-            ],
+          for (final (label, value) in [...left, ...people]) [label, value],
         ],
       ),
       _table(
